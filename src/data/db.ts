@@ -12,9 +12,9 @@
  * Spec: TDD §2; ARCHITECTURE AD-02, §3
  */
 
-interface Db {
-    execute(sql: string, params?: unknown[]): Promise<{ rowsAffected: number}>;
-    select<T>(sql: string, params?: unknown[]): Promise<T[]>;
-    transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
+export interface Db {
+  execute(sql: string, params?: unknown[]): Promise<{ rowsAffected: number }>;
+  select<T>(sql: string, params?: unknown[]): Promise<T[]>;
+  transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>;
 }
 

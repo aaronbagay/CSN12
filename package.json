@@ -7,7 +7,13 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run --project unit",
+    "test:int": "vitest run --project integration",
+    "test:tz": "for tz in America/Regina America/Toronto UTC Pacific/Auckland; do echo \"== TZ=$tz\"; TZ=$tz vitest run --project unit tests/unit/recurrence.test.ts tests/unit/time.test.ts tests/unit/expand.test.ts || exit 1; done",
+    "typecheck:tests": "tsc -p tests --noEmit"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -20,6 +26,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",

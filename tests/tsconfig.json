@@ -1,0 +1,12 @@
+{
+  // Type-checks tests together with src. Kept separate from the root tsconfig so `pnpm build`
+  // doesn't fail while tests reference functions that aren't implemented yet.
+  // Run: pnpm typecheck:tests
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "noUnusedLocals": false
+  },
+  "include": [".", "../src"],
+  "exclude": ["spikes", "e2e", "unit/ui"]
+}

@@ -12,3 +12,9 @@
  * Tests: tests/unit/time.test.ts; TC-REC-14, TC-REC-19 rely on this staying zone-free
  * Rule: pure, no Date.now(); the device zone must never leak into the math.
  */
+
+/** 'YYYY-MM-DD' — a calendar date with no time zone. */
+export type LocalDate = string;
+
+/** 'YYYY-MM-DDTHH:mm' — a wall-clock date-time with no offset and no 'Z'. */
+export type LocalDateTime = string;
