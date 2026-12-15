@@ -16,6 +16,7 @@ A cross-platform planner that enforces the 12-Week Year system (vision, goals, l
 | [TDD.md](TDD.md) | Technical Design Document: services, algorithms, sequences, reminders, build |
 | [TEST_PLAN.md](TEST_PLAN.md) | Strategy and formal test cases with traceability to the SRS |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Phases, sprints, milestones, exit criteria, risks |
+| [S0_RESULTS.md](S0_RESULTS.md) | Results of the S0 platform spikes |
 
 Suggested reading order: SRS → ARCHITECTURE → DATA_MODEL → CALENDAR_ENGINE → TDD → TEST_PLAN → IMPLEMENTATION_PLAN.
 
@@ -46,7 +47,7 @@ Suggested reading order: SRS → ARCHITECTURE → DATA_MODEL → CALENDAR_ENGINE
 
 | # | Open item | Status |
 |---|---|---|
-| 7 | Tauri mobile maturity and Android 17 behavior (exact alarms with screen off and after reboot, `tauri-plugin-sql`, `rrule-temporal` in Android WebView, week-grid scroll) | Open. Closed by the first Android spike (IMPLEMENTATION_PLAN S0) on the Razr+ |
+| 7 | Tauri mobile maturity and Android 17 behavior (exact alarms with screen off and after reboot, `tauri-plugin-sql`, `rrule-temporal` in Android WebView, week-grid scroll) | Closed for the Razr+: SQL, exact alarms (screen off and after reboot), `rrule-temporal` and grid scroll pass. See [S0_RESULTS.md](S0_RESULTS.md) |
 
 ## Deferred Past v1
 
