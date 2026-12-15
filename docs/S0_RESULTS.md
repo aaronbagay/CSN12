@@ -10,18 +10,18 @@ Recorded 2026-12-15 from the spike harness (`src/s0/`, branch `spike/s0`, merged
 | Android | Razr+ (arm64), sideloaded debug apk, WebView 159 | All checks pass |
 | Android | Emulator (x86_64), WebView 145 | Partial; superseded by the device run |
 | Fedora (KDE Plasma) | Wayland session, WebKitGTK 2.54.3 | All checks pass |
-| Windows 11 | WebView2 158, `pnpm tauri dev` | Pass, except notification (see below) |
-| Kali Linux | | Deferred (hardware unavailable) |
+| Windows 11 | WebView2 158, installed build (earlier `pnpm tauri dev` run: notification failed) | All checks pass |
+| Kali Linux | | Removed from S0 for now (hardware unavailable); revisit later |
 
 ## Results by check
 
 | Check | Android (Razr+) | Fedora (Wayland) | Windows |
 |---|---|---|---|
-| `rrule-temporal` runs, 09:00 stays 09:00 across DST | pass, native Temporal, 4.2 ms | pass, native Temporal, 3.0 ms | pass, native Temporal, 1.7 ms |
+| `rrule-temporal` runs, 09:00 stays 09:00 across DST | pass, native Temporal, 4.2 ms | pass, native Temporal, 3.0 ms | pass, native Temporal, 1.7 ms (dev), 6.1 ms (installed) |
 | `tauri-plugin-sql` read/write, data persists | pass | pass | pass |
-| Week grid, 200 events, scroll | pass (avg 10.5 ms/frame, 0% over 20 ms) | pass by measurement (avg 15.5 ms, 0% over 20 ms) | not measured: first harness build did not record scroll stats |
+| Week grid, 200 events, scroll | pass (avg 10.5 ms/frame, 0% over 20 ms) | pass by measurement (avg 15.5 ms, 0% over 20 ms) | pass (avg 16.9 ms, worst 33 ms, 4% over 20 ms) |
 | Grid drag-to-move (mouse) | n/a | pass | pass |
-| Notification | pass | pass | **fail** in dev mode; retest from the installed build |
+| Notification | pass | pass | pass from the installed build (failed under `pnpm tauri dev`) |
 | Tray, hide-on-close, tray Quit | n/a | pass | pass |
 | Autostart | n/a | pass | pass |
 | Exact alarm with screen off | pass | n/a | n/a |
@@ -35,10 +35,9 @@ Notes:
 
 ## Still open before M0
 
-1. Windows notification from an installed build (MSI or NSIS from the Build (manual) workflow).
-2. Fedora X11 session run.
-3. Kali Linux build and run (deferred).
-4. Windows scroll measurement with the fixed harness.
+1. Fedora X11 check. Fedora's KDE no longer offers an X11 session by default, so the plan is to run the app with `GDK_BACKEND=x11 pnpm tauri dev` (WebKitGTK through XWayland) and record the result as a workaround-level check, not a full X11 session test.
+
+Removed from S0: Kali Linux (no hardware for now). Windows notification and scroll measurement are closed above.
 
 ## Decisions affected
 
