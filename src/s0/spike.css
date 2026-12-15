@@ -1,0 +1,14 @@
+.s0 { font-family: system-ui, sans-serif; padding: 12px; color: #eee; background: #1b1b1f; min-height: 100vh; box-sizing: border-box; }
+.s0 h1 { font-size: 1.2rem; margin: 0 0 8px; }
+.s0 h2 { font-size: 1rem; margin: 16px 0 6px; }
+.s0 button { margin: 2px 4px 2px 0; padding: 6px 10px; border-radius: 6px; border: 1px solid #555; background: #2c2c34; color: #eee; }
+.s0 pre { white-space: pre-wrap; background: #111; padding: 8px; border-radius: 6px; font-size: 0.8rem; }
+.s0 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.s0 td, .s0 th { border-bottom: 1px solid #333; padding: 4px; text-align: left; vertical-align: top; }
+.pass { color: #6fdc8c; } .fail { color: #ff6b6b; } .workaround { color: #ffc857; } .info { color: #8ecae6; }
+.grid-wrap { border: 1px solid #444; border-radius: 6px; }
+.grid-head { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; background: #25252c; padding: 4px 0; }
+.grid-scroll { height: 50vh; overflow-y: auto; touch-action: pan-y; }
+.grid-body { position: relative; }
+.hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid #333; font-size: 0.65rem; color: #777; }
+.ev { position: absolute; box-sizing: border-box; background: #3b6fd6; border-radius: 4px; font-size: 0.65rem; padding: 1px 3px; overflow: hidden; cursor: grab; user-select: none; }
