@@ -1,0 +1,13 @@
+-- 0004_seed: seed data.
+--
+-- - settings: week_start=1, score_target=85, max_goals=3, plan_grace=end_of_day_1, count_adhoc_in_score=0,
+--   reminder_horizon_days=14, time_format (device_id + default_calendar_id are set at first run by code)
+-- - block_types with FIXED ids so devices converge on merge:
+--     strategic 180 min (min 180), once a week, any day
+--     buffer    30 min default (30-60), daily, workdays
+--     breakout  180 min (max 180), once a week, any day
+--   plus color, enabled. These are starter values, editable, the three rows cannot be deleted.
+-- - a default "Personal" calendar may also be created here or at first run.
+--
+-- Spec: DATA_MODEL §3.1, §3.14; SRS FR-TB-01..03
+-- Tests: TC-TB-01

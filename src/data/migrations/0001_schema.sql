@@ -1,0 +1,12 @@
+-- 0001_schema: all tables from DATA_MODEL §3.
+--
+-- settings, visions, cycles, weeks, goals, lag_indicators, lag_measurements, tactics, tasks,
+-- calendars, events, event_overrides, reminders, block_types, week_scores, review_records,
+-- change_log, schema_migrations.
+-- Every entity table carries the STD columns: rev, created_at, updated_at, deleted_at, device_id (DATA_MODEL §1).
+-- Enums as TEXT + CHECK; booleans INTEGER 0/1; user-facing times floating (no offset, no Z).
+-- Indexes on events: (start_local), (end_local), (calendar_id, start_local), (rrule IS NOT NULL, series_until).
+-- Uniques: weeks(cycle_id, week_no), lag_measurements(lag_indicator_id, week_no),
+--          event_overrides(event_id, original_start), visions.scope among non-deleted.
+--
+-- Tests: TC-NFR-09, TC-NFR-10 (schema tests), TC-DP-03

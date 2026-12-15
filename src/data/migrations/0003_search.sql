@@ -1,0 +1,5 @@
+-- 0003_search: FTS5 virtual table search_index(title, description, location, kind, ref_id)
+-- kept in sync with events and tasks by triggers.
+--
+-- Spec: DATA_MODEL §3.11; CALENDAR_ENGINE §11; SRS FR-CAL-11
+-- Tests: TC-CAL-06

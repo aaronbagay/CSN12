@@ -1,0 +1,10 @@
+-- 0002_triggers: guard and change-log triggers.
+--
+-- - change_log append on insert/update/delete of every STD table (entity, entity_id, op I/U/D, rev, at)
+-- - cycle overlap guard (CYCLE_OVERLAP)
+-- - closed-cycle read-only guard (CYCLE_CLOSED)
+-- - locked/finalized week guards for tactic tasks (PLAN_LOCKED, WEEK_FINALIZED)
+-- - all guard triggers skip while the merge-session flag is set (merge import / v2 sync)
+--
+-- Spec: DATA_MODEL §3.3, §3.17, §5; ARCHITECTURE §8 (change detection); TDD §4.8
+-- Tests: TC-DP-08, TC-DP-18, TC-WP-07/13, TC-RV-07
