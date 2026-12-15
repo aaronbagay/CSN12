@@ -46,8 +46,6 @@ jobs:
     name: Recurrence tests (${{ matrix.tz }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Same temporary allowance as above; Toronto is the mandatory DST zone.
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -62,7 +60,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Same temporary allowance as above (remove with it); Toronto is the
+      # mandatory DST zone.
       - name: Run recurrence, time and expansion tests
+        continue-on-error: true
         env:
           TZ: ${{ matrix.tz }}
         run: pnpm exec vitest run --project unit tests/unit/recurrence.test.ts tests/unit/time.test.ts tests/unit/expand.test.ts
