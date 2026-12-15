@@ -55,6 +55,7 @@ export function WeekGrid({ onStats }: { onStats: (s: ScrollStats) => void }) {
         raf.current = requestAnimationFrame(tick);
       } else {
         raf.current = 0;
+        report(); // scroll ended: wheel, touch and scrollbar drags all end up here
       }
     };
     raf.current = requestAnimationFrame(tick);
@@ -62,9 +63,9 @@ export function WeekGrid({ onStats }: { onStats: (s: ScrollStats) => void }) {
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
-  const report = () => {
+  function report() {
     const f = frameTimes.current;
-    if (f.length === 0) return;
+    if (f.length < 5) return; // too short to say anything
     onStats({
       frames: f.length,
       avgMs: f.reduce((a, b) => a + b, 0) / f.length,
@@ -72,7 +73,7 @@ export function WeekGrid({ onStats }: { onStats: (s: ScrollStats) => void }) {
       slowPct: (f.filter((x) => x > 20).length / f.length) * 100,
     });
     frameTimes.current = [];
-  };
+  }
 
   const onDown = (e: React.PointerEvent, ev: Ev) => {
     if (e.pointerType !== "mouse") return; // touch keeps scrolling the grid
@@ -100,7 +101,7 @@ export function WeekGrid({ onStats }: { onStats: (s: ScrollStats) => void }) {
           <div key={d}>{d}</div>
         ))}
       </div>
-      <div className="grid-scroll" onScroll={onScroll} onPointerUp={report} onTouchEnd={() => setTimeout(report, 400)}>
+      <div className="grid-scroll" onScroll={onScroll}>
         <div className="grid-body" ref={bodyRef} style={{ height: 24 * HOUR_PX }}>
           {hours.map((h) => (
             <div key={h} className="hour-line" style={{ top: h * HOUR_PX }}>
