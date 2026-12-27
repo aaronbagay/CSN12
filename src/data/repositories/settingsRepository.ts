@@ -9,7 +9,7 @@
  */
 
 import type { RepoContext } from './baseRepository';
-import { todo } from '../todo';
+
 
 export class SettingsRepository {
   constructor(private readonly ctx: Pick<RepoContext, 'db' | 'clock'>) {}
@@ -18,7 +18,8 @@ export class SettingsRepository {
    * The value stored under this key, or null. SELECT value FROM settings WHERE key = $1
    */
   async get(key: string): Promise<string | null> {
-    return todo('SettingsRepository.get', key, this.ctx);
+    const row = await this.ctx.db.select<{ value: string }>('SELECT value FROM settings WHERE key = $1', [key]);
+    return row.length === 0 ? null : row[0].value;
   }
 
   /**
@@ -26,7 +27,12 @@ export class SettingsRepository {
    * Select key and value, then loop over the rows and fill an object: result[row.key] = row.value
    */
   async getAll(): Promise<Record<string, string>> {
-    return todo('SettingsRepository.getAll', this.ctx);
+    const rows = await this.ctx.db.select<{ key: string; value: string }>('SELECT key, value FROM settings');
+    const result: Record<string, string> = {};
+    for (const row of rows) {
+      result[row.key] = row.value;
+    }
+    return result;
   }
 
   /**
@@ -36,6 +42,11 @@ export class SettingsRepository {
    * `excluded` is the row you tried to insert. updated_at comes from this.ctx.clock, as in BaseRepository.write.
    */
   async set(key: string, value: string): Promise<void> {
-    return todo('SettingsRepository.set', key, value);
+    const now = this.ctx.clock.now().toISOString();
+    await this.ctx.db.execute(
+      `INSERT INTO settings (key, value, updated_at) VALUES ($1, $2, $3)
+       ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      [key, value, now]
+    );
   }
 }

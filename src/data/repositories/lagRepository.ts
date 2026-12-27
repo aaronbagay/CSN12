@@ -7,7 +7,7 @@
 
 import type { LocalDate } from '../../domain/time/localDateTime';
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+
 
 export interface LagIndicatorRecord extends StdFields {
   goalId: string;
@@ -33,7 +33,7 @@ export class LagIndicatorRepository extends BaseRepository<LagIndicatorRecord> {
    * A goal's lag indicators (the default order is fine).
    */
   async listByGoal(goalId: string): Promise<LagIndicatorRecord[]> {
-    return todo('LagIndicatorRepository.listByGoal', goalId);
+    return await this.selectLive('goal_id = $1', [goalId]);
   }
 }
 
@@ -57,7 +57,7 @@ export class LagMeasurementRepository extends BaseRepository<LagMeasurementRecor
    * An indicator's measurements, ordered by week_no.
    */
   async listByIndicator(lagIndicatorId: string): Promise<LagMeasurementRecord[]> {
-    return todo('LagMeasurementRepository.listByIndicator', lagIndicatorId);
+    return await this.selectLive('lag_indicator_id = $1', [lagIndicatorId], 'week_no');
   }
 
   /**
@@ -68,6 +68,11 @@ export class LagMeasurementRepository extends BaseRepository<LagMeasurementRecor
    *  3. Not found: return this.insert(data)
    */
   async record(data: { lagIndicatorId: string; weekNo: number; value: number; recordedOn: LocalDate }): Promise<LagMeasurementRecord> {
-    return todo('LagMeasurementRepository.record', data);
+    const existing = await this.selectLive('lag_indicator_id = $1 AND week_no = $2', [data.lagIndicatorId, data.weekNo]);
+    if (existing.length > 0) {
+      return await this.update(existing[0].id, { value: data.value, recordedOn: data.recordedOn });
+    } else {
+      return await this.insert(data);
+    }
   }
 }

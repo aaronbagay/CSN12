@@ -7,7 +7,7 @@
 
 import type { BlockTypeKey } from '../../domain/calendar/types';
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+
 
 export interface Tactic extends StdFields {
   goalId: string;
@@ -37,7 +37,7 @@ export class TacticRepository extends BaseRepository<Tactic> {
    * A goal's tactics, archived ones included (the default order is fine).
    */
   async listByGoal(goalId: string): Promise<Tactic[]> {
-    return todo('TacticRepository.listByGoal', goalId);
+    return await this.selectLive('goal_id = $1', [goalId]);
   }
 
   /**
@@ -47,6 +47,9 @@ export class TacticRepository extends BaseRepository<Tactic> {
    *   goal_id IN (SELECT id FROM goals WHERE cycle_id = $1 AND deleted_at IS NULL) AND ...
    */
   async listActiveForWeek(cycleId: string, weekNo: number): Promise<Tactic[]> {
-    return todo('TacticRepository.listActiveForWeek', cycleId, weekNo);
+    return await this.selectLive(
+      'archived_at IS NULL AND active_from_week <= $1 AND goal_id IN (SELECT id FROM goals WHERE cycle_id = $2 AND deleted_at IS NULL)',
+      [weekNo, cycleId]
+    );
   }
 }

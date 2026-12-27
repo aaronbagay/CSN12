@@ -34,13 +34,15 @@ export class ReviewRepository extends BaseRepository<ReviewRecord> {
    * The weekly review of this week, or null. Conditions: kind = 'weekly' and the week_id.
    */
   async getWeekly(weekId: string): Promise<ReviewRecord | null> {
-    return todo('ReviewRepository.getWeekly', weekId);
+    const reviews = await this.selectLive("kind = 'weekly' AND week_id = $1", [weekId]);
+    return reviews.length > 0 ? reviews[0] : null;
   }
 
   /**
    * The Week 13 review of this cycle, or null. Conditions: kind = 'cycle' and the cycle_id.
    */
   async getForCycle(cycleId: string): Promise<ReviewRecord | null> {
-    return todo('ReviewRepository.getForCycle', cycleId);
+    const reviews = await this.selectLive("kind = 'cycle' AND cycle_id = $1", [cycleId]);
+    return reviews.length > 0 ? reviews[0] : null;
   }
 }

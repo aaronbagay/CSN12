@@ -8,7 +8,7 @@
  */
 
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+
 
 export interface CalendarRecord extends StdFields {
   name: string;
@@ -34,13 +34,15 @@ export class CalendarRepository extends BaseRepository<CalendarRecord> {
    * All calendars, ordered by name.
    */
   async list(): Promise<CalendarRecord[]> {
-    return todo('CalendarRepository.list');
+    const rows = await this.selectLive(undefined, undefined, 'name');
+    return rows;
   }
 
   /**
    * The calendar with is_default = 1, or null.
    */
   async getDefault(): Promise<CalendarRecord | null> {
-    return todo('CalendarRepository.getDefault');
+    const rows = await this.selectLive('is_default = 1');
+    return rows.length === 0 ? null : rows[0];
   }
 }

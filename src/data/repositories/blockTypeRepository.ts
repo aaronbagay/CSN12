@@ -7,7 +7,7 @@
 
 import type { BlockTypeKey } from '../../domain/calendar/types';
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+import { AppError } from '../../domain/errors';
 
 // Its own fields match BlockType in domain/twelveweek/blockRules.ts, so evaluateWeekBlocks accepts these rows.
 export interface BlockTypeRecord extends StdFields {
@@ -44,7 +44,8 @@ export class BlockTypeRepository extends BaseRepository<BlockTypeRecord> {
    * undefined for those and 'key' for the third.
    */
   async list(): Promise<BlockTypeRecord[]> {
-    return todo('BlockTypeRepository.list');
+    const rows = await this.selectLive(undefined, undefined, 'key');
+    return rows;
   }
 
   /**
@@ -53,6 +54,10 @@ export class BlockTypeRepository extends BaseRepository<BlockTypeRecord> {
    * Import AppError from '../../domain/errors'.
    */
   override async softDelete(id: string): Promise<void> {
-    return todo('BlockTypeRepository.softDelete', id);
+    const protectedIds = ['strategic', 'buffer', 'breakout'];
+    if (protectedIds.includes(id)) {
+      throw new AppError('BLOCK_TYPE_PROTECTED', { id });
+    }
+    await super.softDelete(id);
   }
 }

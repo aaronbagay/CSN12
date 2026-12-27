@@ -20,9 +20,6 @@
 import type { Clock } from '../../domain/time/clock';
 import type { DeviceInfo, IdGen } from '../../domain/time/ids';
 import type { Db } from '../db';
-
-// You will also need:  import { AppError } from '../../domain/errors';
-import { todo } from '../todo';
 import { AppError, ErrorCode } from '../../domain/errors';
 
 // ---- Types (finished) ------------------------------------------------------------------------------

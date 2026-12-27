@@ -6,7 +6,6 @@
  */
 
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
 
 export type GoalOutcome = 'achieved' | 'partial' | 'not_achieved';
 
@@ -41,6 +40,6 @@ export class GoalRepository extends BaseRepository<Goal> {
    * A cycle's goals, ordered by position. Same pattern as getByScope in visionRepository.ts, but return the whole list.
    */
   async listByCycle(cycleId: string): Promise<Goal[]> {
-    return todo('GoalRepository.listByCycle', cycleId);
+    return await this.selectLive('cycle_id = $1', [cycleId], 'position');
   }
 }

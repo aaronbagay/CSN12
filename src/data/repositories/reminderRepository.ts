@@ -6,7 +6,7 @@
  */
 
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+
 
 export type ReminderOwner = 'event' | 'task';
 
@@ -30,7 +30,7 @@ export class ReminderRepository extends BaseRepository<ReminderRecord> {
    * One event's or task's reminders, ordered by offset_minutes. Two conditions joined with AND.
    */
   async listByOwner(ownerType: ReminderOwner, ownerId: string): Promise<ReminderRecord[]> {
-    return todo('ReminderRepository.listByOwner', ownerType, ownerId);
+    return this.selectLive('owner_type = $1 AND owner_id = $2', [ownerType, ownerId], 'offset_minutes');;
   }
 
   /**
@@ -39,6 +39,9 @@ export class ReminderRepository extends BaseRepository<ReminderRecord> {
    * UPDATE: it would skip write(), and the rows would miss their stamps.
    */
   async deleteByOwner(ownerType: ReminderOwner, ownerId: string): Promise<void> {
-    return todo('ReminderRepository.deleteByOwner', ownerType, ownerId);
+    const reminders = await this.listByOwner(ownerType, ownerId);
+    for (const reminder of reminders) {
+      await this.softDelete(reminder.id);
+    }
   }
 }
