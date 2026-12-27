@@ -310,7 +310,7 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | TC-MT-11 | FR-MT-05 | Int | Enter Focus = 1, then Focus = 2, for the same date | One entry, value 2, `rev` = 2 |
 | TC-MT-12 | FR-MT-05 | Unit | Focus: -3, 3, -4, 4, 1.5. Water: 2.5, -1 | Accepted: -3, 3, 2.5. The rest rejected, `METRIC_VALUE_INVALID` |
 | TC-MT-13 | FR-MT-06 | Comp | Focus = 0 and Read = no on 01-19; nothing on 01-18 | 01-19 shows 0 and "no"; 01-18 shows "not recorded" for both |
-| TC-MT-14 | FR-MT-06 | Int | Enter Focus = 1, clear it, then enter Focus = 2 for the same date | "Not recorded" after clearing; then one entry, value 2, no uniqueness error |
+| TC-MT-14 | FR-MT-06 | Int | Enter Focus = 1 with a note, clear it, then enter Focus = 2 for the same date | "Not recorded" after clearing, with the stored value and note empty; then one entry, value 2, no uniqueness error |
 | TC-MT-15 | FR-MT-07 | Int | Add an entry for 2026-06-01; change it; clear it | All accepted |
 | TC-MT-16 | FR-MT-07 | Int | Clock 2027-01-20T23:59: enter for 01-21. Clock 2027-01-21T00:00: enter for 01-21 | First rejected, `METRIC_DATE_IN_FUTURE`; second accepted |
 | TC-MT-17 | FR-MT-08 | Int | Add a note to an entry; edit it; remove it | Note persists and updates; the value is unchanged throughout |

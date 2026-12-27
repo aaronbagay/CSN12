@@ -9,7 +9,7 @@
 ## 1. Conventions
 
 - Engine: SQLite, `PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;`.
-- Primary keys: `id TEXT` holding a UUIDv7 generated on device.
+- Primary keys: `id TEXT` holding a UUIDv7 generated on device. Exceptions: `block_types` (fixed ids, §3.14) and `metric_entries` (derived id, §3.20), so that devices converge on merge.
 - Standard columns on every entity table (called **STD** below): `rev INTEGER NOT NULL DEFAULT 1`, `created_at TEXT NOT NULL`, `updated_at TEXT NOT NULL`, `deleted_at TEXT NULL`, `device_id TEXT NOT NULL`.
 - Time model: floating local. Date-times as `YYYY-MM-DDTHH:mm` (no offset, no `Z`). Dates as `YYYY-MM-DD`. `created_at`/`updated_at`/`deleted_at` are audit timestamps stored as UTC ISO-8601 with `Z` (they are not user-facing calendar times).
 - Booleans: `INTEGER` 0/1. Enums: `TEXT` with `CHECK`.
@@ -26,6 +26,7 @@ calendars 1──* events 1──* event_overrides
 events/tasks 1──* reminders
 cycles 1──* weeks 1──1 week_scores
 cycles/weeks 1──* review_records
+metrics 1──* metric_entries   (independent of cycles)
 block_types ── referenced by events.block_type and tactics.block_type
 settings, change_log, schema_migrations
 ```
@@ -34,7 +35,7 @@ settings, change_log, schema_migrations
 
 ### 3.1 settings
 `key TEXT PK, value TEXT NOT NULL, updated_at TEXT`
-Seeded keys: `device_id`, `week_start` (`1`=Mon; calendar display only, cycle weeks are always Monday-Sunday), `score_target` (`85`), `max_goals` (`3`), `plan_grace` (`end_of_day_1`), `count_adhoc_in_score` (`0`), `default_calendar_id`, `reminder_horizon_days` (`14`), `time_format` (`24h`/`12h`).
+Seeded keys: `device_id`, `week_start` (`1`=Mon; calendar display only, cycle weeks are always Monday-Sunday), `score_target` (`85`), `max_goals` (`3`), `plan_grace` (`end_of_day_1`), `count_adhoc_in_score` (`0`), `default_calendar_id`, `reminder_horizon_days` (`14`), `time_format` (`24h`/`12h`), `metrics_checkin_prompt` (`off`, or a time as `HH:mm`; default `off`).
 
 ### 3.2 visions (STD)
 | Column | Type | Notes |
@@ -195,6 +196,33 @@ Snapshot written when a week finalizes.
 ### 3.18 schema_migrations
 `version INTEGER PK, name TEXT, applied_at TEXT, checksum TEXT`.
 
+### 3.19 metrics (STD)
+User-defined daily metrics (SRS §4.11). Not linked to goals or cycles. Never seeded.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | TEXT PK | |
+| name | TEXT | Not unique; a duplicate name only warns |
+| type | TEXT | `scale`, `number`, `boolean`; fixed once the metric has entries |
+| unit | TEXT NULL | |
+| min_value, max_value | REAL NULL | `scale`: both required, whole numbers, min < max. `number`: each optional. `boolean`: both NULL |
+| scale_labels | TEXT NULL | `scale` only: JSON object of point to description, e.g. `{"0":"Usual","2":"Good"}` |
+| position | INTEGER | Order in the check-in |
+| archived_at | TEXT NULL | Set = hidden from the check-in; entries are kept |
+
+### 3.20 metric_entries (STD)
+| Column | Type | Notes |
+|---|---|---|
+| id | TEXT PK | Derived, not a UUID: `<metric_id>:<entry_date>` |
+| metric_id | TEXT FK | |
+| entry_date | TEXT | `YYYY-MM-DD` |
+| value | REAL NULL | `boolean` stored as 0/1. NULL only when the entry is cleared |
+| note | TEXT NULL | |
+
+Constraints: unique `(metric_id, entry_date)`, cleared rows included; `CHECK (id = metric_id || ':' || entry_date)`; `CHECK (deleted_at IS NOT NULL OR value IS NOT NULL)`. Index: `(entry_date)`.
+
+"Not recorded" means there is no row, or only a cleared one. Metric names, values and notes are not added to `search_index`.
+
 ## 4. Derived Values (queries, not columns)
 
 | Value | Definition |
@@ -205,6 +233,7 @@ Snapshot written when a week finalizes.
 | Cycle cumulative score | `SUM(completed) * 100.0 / SUM(planned)` over the cycle's weeks with planned > 0 |
 | Lag progress | `(latest - baseline) / (target - baseline)`, clamped for display; latest = highest `week_no` measurement, else baseline |
 | Block compliance (week) | Count of events by `block_type` in the week vs `block_types` rules |
+| Metric chart position | `(value - min) / (max - min)`. A missing limit is replaced by the lowest or highest value in the selected date range; 0.5 when min = max. Dates not recorded are NULL (a gap) |
 
 ## 5. Integrity Rules
 
@@ -214,6 +243,9 @@ Snapshot written when a week finalizes.
 4. `tasks.week_id` must belong to the same cycle as `tasks.tactic_id`'s goal.
 5. Every write increments `rev`, sets `updated_at` and `device_id` (repository choke point). Exception: merge import (§7.1).
 6. Once `weeks.finalized_at` is set, tactic tasks in that week are read-only (`WEEK_FINALIZED`) and its `week_scores` row is fixed. Merge import is exempt: guard triggers skip when the merge-session flag is set, and affected snapshots are recomputed.
+7. Metrics and their entries are exempt from rules 2, 3 and 6: no lock, finalized week or closed cycle blocks a write to them.
+8. A metric entry's value must fit its metric's type and range, and `entry_date` cannot be after today. Both are checked in the service when the user saves, so existing entries survive a later range change. Merge import does not re-check them.
+9. Clearing a metric entry sets `deleted_at` and sets `value` and `note` to NULL, so nothing personal stays in the row. Entering that date again updates the same row (`deleted_at` = NULL, `rev` + 1). Purge skips cleared entries: if one were removed, a new entry would restart at `rev` 1 and lose the next merge to another device's older clear.
 
 ## 6. Migrations
 
@@ -247,12 +279,14 @@ Import validates `format` and `schema_version`, runs inside a transaction, and r
 1. Row absent locally: insert (tombstones included).
 2. Row present: keep the one with the higher `rev`; on a tie the later `updated_at`; on a further tie the higher `device_id`.
 3. Incoming rows are written unchanged (`rev`, `updated_at`, `device_id` are not re-stamped).
-4. Integrity: a row whose parent is missing, or that would break a uniqueness rule (overlapping cycles, `weeks(cycle_id, week_no)`, `visions.scope`, `event_overrides(event_id, original_start)`), is rejected and listed; the local row is kept.
-5. Tables are processed in dependency order inside one transaction; the operation is idempotent.
+4. Integrity: a row whose parent is missing, or that would break a uniqueness rule (overlapping cycles, `weeks(cycle_id, week_no)`, `visions.scope`, `event_overrides(event_id, original_start)`, `metric_entries(metric_id, entry_date)`), is rejected and listed; the local row is kept.
+5. Tables are processed in dependency order inside one transaction (for example `metrics` before `metric_entries`); the operation is idempotent.
 6. Afterwards: recompute `week_scores` for affected finalized weeks, rebuild the search index, run `ReminderService.replan()`.
 7. Result is a summary: inserted, updated, deleted, skipped, rejected.
 
 Known limitation: winner selection is per row, so if two devices edit different fields of the same row, one device's field edit is lost. Per-field merge is a later candidate.
+
+For metric entries this means that when two devices record the same metric and date, the entry changed more times wins, even if the other was entered later; a clear counts as a change. If one device changes a metric's type while another already has entries for it, those entries are kept as they are. Setting up metrics on one device and merging before logging on another avoids the second case.
 
 ### 7.2 v2 Change Files (Syncthing)
 

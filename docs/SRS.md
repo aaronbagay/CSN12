@@ -157,7 +157,7 @@ Priority: **M** = must (MVP), **S** = should, **C** = could.
 | FR-DP-02 | M | All multi-row writes are transactional. |
 | FR-DP-03 | M | Schema changes use forward-only versioned migrations. A backup copy of the database is taken before migrating. |
 | FR-DP-04 | M | Full export to and import from a JSON backup file (Replace or Merge, see §4.10). |
-| FR-DP-05 | M | Deletes are soft (`deleted_at`) with a purge setting. |
+| FR-DP-05 | M | Deletes are soft (`deleted_at`) with a purge setting. Purge skips cleared metric entries, which hold no value or note. |
 | FR-DP-06 | S | Sync-ready fields exist on every entity: UUIDv7 id (metric entries use an id derived from the metric and date), `rev`, `updated_at`, `device_id`; changes are recorded in `change_log`. |
 | FR-DP-07 | M | The database lives in the platform's standard app data directory. |
 
