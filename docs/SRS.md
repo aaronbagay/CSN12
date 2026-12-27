@@ -160,6 +160,7 @@ Priority: **M** = must (MVP), **S** = should, **C** = could.
 | FR-DP-05 | M | Deletes are soft (`deleted_at`) with a purge setting. Purge skips cleared metric entries, which hold no value or note. |
 | FR-DP-06 | S | Sync-ready fields exist on every entity: UUIDv7 id (metric entries use an id derived from the metric and date), `rev`, `updated_at`, `device_id`; changes are recorded in `change_log`. |
 | FR-DP-07 | M | The database lives in the platform's standard app data directory. |
+| FR-DP-08 | S | User can set an optional password when exporting a backup. The file is then encrypted and needs that password to import (Replace or Merge). Without a password the export is plain JSON, and the app says so. The password is never stored, and the app warns that it cannot be recovered. |
 
 ### 4.9 Notifications (FR-NT)
 

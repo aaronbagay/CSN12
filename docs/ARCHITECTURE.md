@@ -42,8 +42,8 @@ No server, no network dependency.
 | Layer | Language | Responsibility |
 |---|---|---|
 | UI | React + TypeScript | Views, interaction (drag/resize), state binding. No business rules. |
-| Application services | TypeScript | Use cases: `CycleService`, `PlanService`, `ScoreService`, `CalendarService`, `ReviewService`, `ReminderService`, `BackupService`. Orchestrate repositories and the engine inside transactions. |
-| Domain | TypeScript (pure) | Calendar engine (recurrence, layout, conflict rules), scoring, time block rules, cycle date math, state machines. No I/O. |
+| Application services | TypeScript | Use cases: `CycleService`, `PlanService`, `ScoreService`, `CalendarService`, `ReviewService`, `MetricService`, `ReminderService`, `BackupService`. Orchestrate repositories and the engine inside transactions. |
+| Domain | TypeScript (pure) | Calendar engine (recurrence, layout, conflict rules), scoring, time block rules, cycle date math, state machines, metric rules and chart series. No I/O. |
 | Persistence | TypeScript | `Db` interface + repositories. Implemented by the Tauri SQL adapter at runtime and a Node SQLite adapter in tests. |
 | Native shell | Rust / Kotlin | Window, SQLite plugin, notifications, file dialogs, Android alarm scheduling, boot receiver. |
 
@@ -63,13 +63,16 @@ Dependency rule: UI → services → domain; services → persistence interfaces
 | AD-08 | Time block rules stored in a `block_types` table | Prescribed defaults are editable without code changes | Proposed |
 | AD-09 | Reminders scheduled over a rolling horizon, not for all future instances | Android alarm limits and cost; recurring events are unbounded | Proposed |
 | AD-10 | Android reminders: `AlarmManager` exact alarms with `SCHEDULE_EXACT_ALARM` | See §7 | Decided |
-| AD-11 | Every synced-candidate table carries `id` (UUIDv7), `rev`, `updated_at`, `deleted_at`, `device_id` | Sync seam, see §8 | Proposed |
+| AD-11 | Every synced-candidate table carries `id` (UUIDv7, with the two exceptions in DATA_MODEL §1), `rev`, `updated_at`, `deleted_at`, `device_id` | Sync seam, see §8 | Proposed |
 | AD-12 | UI is React with TypeScript | Chosen by the project owner | Decided |
 | AD-13 | Desktop runs as a tray-resident process | Reminders must fire with the window closed | Decided |
 | AD-14 | v1 cross-device transfer is merge import of the JSON backup; v2 uses Syncthing / Syncthing-Fork with per-device change files | Syncing the live SQLite file is unsafe; merge rules reuse the sync seams | Decided |
-| AD-15 | Database unencrypted in v1 | Necessity of encryption to be weighed later | Decided (revisit) |
+| AD-15 | Database unencrypted in v1 | Reviewed 2026-12-27, when metrics added health data: v1 relies on OS app-private storage and disk encryption (§9); encryption can be weighed again after v1 | Decided |
 | AD-16 | Android `minSdk` 31 (Android 12); v1 targets the main screen only | Single sideloaded target; API 31 is where `SCHEDULE_EXACT_ALARM` begins, so alarm code has no pre-31 branch | Decided |
 | AD-17 | v2 sync: one append-only change file per device, merged with the v1 row rules; compaction by snapshot after all active peers have read; devices can be retired | Single writer per file means no Syncthing conflicts | Decided (v2) |
+| AD-18 | Metrics are a separate aggregate with no link to goals, cycles or scoring | They are for tracking only; cycle locks must never block an entry | Decided |
+| AD-19 | A metric entry's `id` is derived from its metric and date | Two devices recording the same day produce the same row, so merge resolves it instead of rejecting a duplicate | Decided |
+| AD-20 | Backup files are plain JSON by default, with an optional password | Backup files leave the app's private storage; a password protects them in transit without complicating the database. Web Crypto (AES-256-GCM, PBKDF2) needs no added dependency | Decided |
 
 ## 5. Module Layout
 
@@ -79,6 +82,7 @@ src/
     time/          floating date/time helpers, week math
     calendar/      recurrence, expansion, layout, conflicts, ICS
     twelveweek/    cycle math, scoring, lag progress, block rules, review
+    metrics/       metric validation, entry ids, chart series
   services/        use-case orchestration
   data/
     db.ts          Db interface
@@ -144,9 +148,9 @@ Seams that make this possible:
 
 | Seam | Mechanism |
 |---|---|
-| Stable identity | UUIDv7 primary keys generated on device |
+| Stable identity | UUIDv7 primary keys generated on device; derived ids for metric entries (AD-19) |
 | Change detection | `rev` and `updated_at` on every row; triggers append to `change_log(entity, entity_id, op, rev, at)` |
-| Deletions | Soft delete tombstones (`deleted_at`) retained until a purge policy allows removal |
+| Deletions | Soft delete tombstones (`deleted_at`) retained until a purge policy allows removal; cleared metric entries are never purged (DATA_MODEL §5) |
 | Origin | `device_id` stored in `settings` and stamped on rows |
 | Floating time | Compatible with any transport since no offsets are involved |
 | Conflict policy | v1 and v2: row level (`rev`, then `updated_at`, then `device_id`); per-field merge is a later candidate |
@@ -157,9 +161,10 @@ The repository layer must route all writes through one place that stamps `rev`, 
 ## 9. Security and Privacy
 
 - No telemetry, no outbound requests; Tauri capabilities restricted to the minimum plugins; strict CSP.
-- Database is unencrypted in v1 (decided), relying on OS app-private storage and disk encryption. Whether encryption (e.g. SQLCipher) is needed will be weighed later, so avoid choices that make adding it hard.
+- Metrics can hold health data. Metric names, values and notes never appear in notifications, logs or the search index, and no metrics are seeded.
+- Database is unencrypted in v1 (decided, AD-15), relying on OS app-private storage and disk encryption. Whether encryption (e.g. SQLCipher) is needed will be weighed later, so avoid choices that make adding it hard.
 - On Android, remove or avoid network permissions if the Tauri template allows it (verify during build).
-- Backup files are plain JSON; the UI states this before export.
+- Backup files are plain JSON unless the user sets a password at export (AD-20). The UI says which one is being made, and warns that a forgotten password cannot be recovered. The password is never stored or logged. Automatic backups (before a migration or an import) stay in the app's own data directory and are not password-protected.
 
 ## 10. Quality Attributes and How They Are Met
 
@@ -181,5 +186,6 @@ The repository layer must route all writes through one place that stamps `rev`, 
 | Wayland versus X11 on Linux | WebKitGTK rendering or drag-and-drop quirks in one session type | Test the week grid and tray in both sessions on both machines (Kali and Fedora, Plasma) in the S0 spike and again before release |
 | RRULE correctness | Wrong occurrences | Table-driven tests (TEST_PLAN §5.2) run under four time zones including a DST zone; the spike showed a naive local-time adapter passes in Regina (no DST) but fails 6 of 19 cases under Toronto |
 | `rrule-temporal` in Android WebView and WebKitGTK | Larger bundle (about 66 KB gzipped) if the polyfill is used; unverified in real Tauri WebViews | Check in the Android spike and the desktop week-grid spike; the wrapper allows swapping to `rrule` (about 14 KB gzipped) |
+| Web Crypto needs a secure context; unverified in the Tauri WebViews, WebKitGTK especially | Password-protected backups unavailable on a platform | Check `crypto.subtle` on all three platforms before building the feature; fallback is a Rust command for the same file format |
 | Android 17 background and alarm rules | Reminders late or missed | Verify on the Razr+ in the first spike (exact alarm with screen off, after reboot) |
 | Android alarm restrictions and OEM battery policies | Late or dropped reminders | Exact alarms, boot restore, user guidance screen |

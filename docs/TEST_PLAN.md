@@ -232,6 +232,11 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | TC-DP-17 | FR-SY-04 | Int | Incoming cycle overlapping a local cycle; incoming goal whose cycle is missing | Both rejected and listed; local rows untouched |
 | TC-DP-18 | FR-SY-05 | Int | Merge brings extra completed tasks into a finalized week | Tasks applied despite the guard; `week_scores` recomputed |
 | TC-DP-19 | FR-SY-01, 02 | Int | A creates event e1, B creates event e2; exchange files both ways with Merge | Both devices hold e1 and e2 with identical checksums |
+| TC-DP-20 | FR-DP-08 | Int | Export with password "pässword"; Replace-import into an empty DB; Merge-import into another DB | Both succeed; row counts and per-table checksums equal the original |
+| TC-DP-21 | FR-DP-08 | Int | Import that file with no password; with a wrong one; with the right one after changing one byte of `data` | `BACKUP_PASSWORD_REQUIRED`; `BACKUP_DECRYPT_FAILED`; `BACKUP_DECRYPT_FAILED`. DB unchanged each time |
+| TC-DP-22 | FR-DP-08 | Int | DB holds a metric "Focus" with the note "sample note"; export twice with the same password; search both files, `settings` and logs | No metric name, note or password found; the two files differ |
+| TC-DP-23 | FR-DP-08 | Comp | Export screen: leave the password empty; enter two that differ; enter two that match | Plain-JSON notice; export blocked; export allowed after the cannot-be-recovered warning |
+| TC-DP-24 | FR-DP-08 | Dev | Export with a password on each of WIN, LIN and AND; import each file on the other two | All six imports succeed |
 
 ### 5.11 Reminders and Notifications
 
@@ -358,7 +363,7 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | FR-CAL-16 | TC-CAL-14, 15 |
 | FR-CAL-17 | TC-CAL-16, TC-REC-14, 19 |
 | FR-RV-01..08 | TC-RV-01..10 |
-| FR-DP-01..07 | TC-DP-01..11 |
+| FR-DP-01..08 | TC-DP-01..11, 20..24 |
 | FR-SY-01..05 | TC-DP-12..19 |
 | FR-NT-01..05 | TC-NT-01, 05..17, TC-WP-17 |
 | FR-MT-01..13 | TC-MT-01..29 (FR-MT-13 also TC-NT-17) |

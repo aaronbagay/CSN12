@@ -47,9 +47,10 @@ Repositories (one per aggregate) expose typed CRUD; all writes go through `BaseR
 | `ScoreService` | `weekScore(weekId)`, `cycleScore(cycleId)`, `breakdown(weekId \| cycleId)`, `finalizeDueWeeks()` |
 | `CalendarService` | `getInstances(range)`, `createEvent`, `editEvent(scope)`, `deleteEvent(scope)`, `search`, `importIcs`, `exportIcs` |
 | `BlockService` | `weekCompliance(weekRange)` using `evaluateWeekBlocks` |
+| `MetricService` | `listMetrics(includeArchived)`, `createMetric`, `updateMetric`, `reorderMetrics(ids)`, `archiveMetric`, `unarchiveMetric`, `getCheckin(date)`, `saveEntry(metricId, date, value, note?)`, `clearEntry(metricId, date)`, `getChartSeries(metricIds, from, to)` |
 | `ReminderService` | `replan()`, `onDataChanged()`, `onBoot()` |
 | `ReviewService` | `buildSummary(cycleId)`, `saveGoalOutcome`, `saveReflection`, `createNextCycleDraft(cycleId)`, `closeCycle(cycleId)` |
-| `BackupService` | `exportJson()`, `previewImport(file)`, `importJson(file, 'replace' \| 'merge')` |
+| `BackupService` | `exportJson(password?)`, `previewImport(file, password?)`, `importJson(file, 'replace' \| 'merge', password?)` |
 | `MaintenanceService` | Runs on app start and daily: `activateDueCycles`, `enterReviewDueCycles`, `autoLockDueWeeks`, `finalizeDueWeeks`, `ReminderService.replan` |
 
 Every service method that changes more than one row runs in `db.transaction`.
@@ -123,7 +124,7 @@ Transitions are driven by `MaintenanceService` (idempotent, safe to run repeated
 ### 4.8 Merge import
 
 ```
-mergeImport(file):
+mergeImport(file):                    // already decrypted if it had a password (§4.11)
   validate(file.format, file.schema_version <= local schema_version)
   autoBackup()
   tx {
@@ -167,6 +168,67 @@ retire(id):  add id to own cursor file's `retired`
 
 Format: DATA_MODEL §7.2. Conflict rule: DATA_MODEL §7.1. Failure handling: a malformed line is skipped and reported; a missing peer file is treated as no news. Android folder access uses the Kotlin plugin (`listFiles`, `readFile`, `appendFile`, `replaceFile`) over a persisted Storage Access Framework tree URI.
 
+### 4.10 Metrics
+
+Pure functions in `domain/metrics/`: `validateMetric`, `validateValue`, `entryId`, `buildChartSeries`.
+
+```
+saveEntry(metricId, date, value, note?):
+  metric = metricRepo.get(metricId)                  // else NOT_FOUND
+  if date > clock.today(): METRIC_DATE_IN_FUTURE
+  validateValue(metric, value)                       // else METRIC_VALUE_INVALID
+  row = entryRepo.getByIdIncludingDeleted(metricId + ':' + date)
+  if !row:                                insert (rev 1)
+  elif row is live and nothing changed:   no write
+  else:                                   update value, note; deleted_at = null; rev + 1
+
+clearEntry(metricId, date):
+  no row, or already cleared: no write
+  else: value = null, note = null, deleted_at = now, rev + 1
+```
+
+- Omitting `note` keeps the existing note; an empty note removes it.
+- `updateMetric` rejects a type change with `METRIC_TYPE_LOCKED` when the metric has any live entry.
+- `MetricService` never calls the lock, finalize or closed-cycle guards, and `ScoreService` never reads metric tables.
+- **Check-in screen:** `getCheckin(date)` returns the active metrics in order, each with its entry or `null` ("not recorded"). Taps save at once. Typed numbers and notes save when the field loses focus, after a 500 ms pause, or when the app is hidden. Saving on every keystroke would raise `rev`, which decides merges.
+- **Past midnight:** the screen keeps the date it was opened for, shows that date, and offers "Go to today".
+
+```
+buildChartSeries(metric, entries, from, to):
+  lo = metric.min ?? lowest value in range           // boolean: lo = 0, hi = 1
+  hi = metric.max ?? highest value in range
+  for each date in from..to:
+    no live entry: { date, value: null, position: null }          // a gap, never 0
+    else:          { date, value, position: hi == lo ? 0.5 : (value - lo) / (hi - lo) }
+```
+
+An entry outside a range that was narrowed later is drawn at the nearest edge (position clamped to 0-1) and still shows its actual value. The view shares its drawing code with the scoreboard's trend chart. A legend names each metric, and each line differs by more than color.
+
+### 4.11 Password-protected backups
+
+Uses Web Crypto; no added dependency. File format: DATA_MODEL §7.3.
+
+```
+exportJson(password?):
+  json = build backup (DATA_MODEL §7)
+  if !password: return json
+  salt = 16 random bytes; iv = 12 random bytes       // new for every export
+  key  = PBKDF2-HMAC-SHA-256(password as NFC UTF-8, salt, 600,000 iterations) -> 256-bit key
+  return envelope(salt, iv, iterations, AES-256-GCM(key, iv, json))
+
+readBackup(file, password?):
+  "csn12-backup":            use as is
+  "csn12-backup-encrypted":  no password -> BACKUP_PASSWORD_REQUIRED
+                             iterations outside 600,000..5,000,000 -> IMPORT_INVALID
+                             decrypt fails -> BACKUP_DECRYPT_FAILED
+                             then validate the decrypted JSON as usual
+```
+
+- Decryption finishes before the auto-backup and before any write, so a wrong password changes nothing.
+- AES-GCM also detects damage, but cannot tell a wrong password from a damaged file, so the message names both.
+- Export asks for the password twice and warns that it cannot be recovered. An empty password means a plain file.
+- The password is held only for the operation. It is not stored in `settings`, logs or errors.
+
 ## 5. Sequence Diagrams (text)
 
 ### 5.1 Create a recurring event
@@ -206,10 +268,11 @@ App -> render
 `ReminderService.replan()`:
 1. `now`, `horizon = now + reminder_horizon_days`.
 2. `CalendarService.upcomingReminders({now, horizon})` expands instances and tasks and returns fire times.
-3. Diff against the previously scheduled set (stored in `settings` as a hash, and in the native plugin); cancel removed, schedule added.
-4. Cap the count (default 200); if exceeded, keep the soonest.
+3. If `metrics_checkin_prompt` is set and at least one metric is active, add one prompt per day in the horizon (key `metrics-checkin:<date>`). Its text is fixed ("Time for your daily check-in") and never includes metric names, values or notes. Tapping it opens the check-in.
+4. Diff against the previously scheduled set (stored in `settings` as a hash, and in the native plugin); cancel removed, schedule added.
+5. Cap the count (default 200); if exceeded, keep the soonest.
 
-Triggers for `replan()`: app start, any event/task/reminder write, `BOOT`/`TIME_CHANGED` signal from native, and a daily maintenance alarm.
+Triggers for `replan()`: app start, any event/task/reminder write, a change to the check-in prompt, creating or archiving a metric, `BOOT`/`TIME_CHANGED` signal from native, and a daily maintenance alarm.
 
 ### 6.2 Android specifics (**`SCHEDULE_EXACT_ALARM`**)
 
@@ -239,6 +302,11 @@ The app is a tray-resident process. The tray icon is created at startup; closing
 | `CYCLE_OVERLAP` | Block creation with the conflicting cycle's dates |
 | `CYCLE_CLOSED` | UI is read-only; services reject writes |
 | `UNSUPPORTED_RRULE` | Reject import/edit with the unsupported part named |
+| `METRIC_VALUE_INVALID` | Keep the field open and show the allowed range |
+| `METRIC_DATE_IN_FUTURE` | Date picker stops at today; the service rejects anything later |
+| `METRIC_TYPE_LOCKED` | Explain that the type is fixed once there are entries; suggest archiving and creating a new metric |
+| `BACKUP_PASSWORD_REQUIRED` | Ask for the password |
+| `BACKUP_DECRYPT_FAILED` | "Wrong password or damaged file"; allow another try; nothing was changed |
 | Migration failure | Roll back, open read-only, offer restore from the pre-migration backup |
 | DB locked/busy | Retry with backoff (3 attempts), then surface error |
 | Exact alarm denied | Fallback path in §6.2 |
@@ -270,4 +338,6 @@ The phased plan with sprints, milestones and exit criteria is in [IMPLEMENTATION
 - Android: Tauri mobile maturity and Android 17 alarm and background behavior (verified in the first spike).
 - Real-WebView behavior of `rrule-temporal` (native Temporal or polyfill) on WebView2, WebKitGTK and Android WebView.
 - v2: whether the Storage Access Framework route works with Syncthing-Fork (proved in the v2 spike).
+- `crypto.subtle` in the real WebViews (WebView2, WebKitGTK, Android WebView), needed for §4.11.
+- v2: the change files in the Syncthing folder would hold metric entries as plain text; decide whether they need encryption.
 - Deferred past v1: user-defined block types, natural-language quick-add, time zones, database encryption (README).

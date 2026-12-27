@@ -266,7 +266,7 @@ Constraints: unique `(metric_id, entry_date)`, cleared rows included; `CHECK (id
 }
 ```
 
-Import validates `format` and `schema_version`, runs inside a transaction, and replaces or merges per user choice (§7.1).
+Import validates `format` and `schema_version`, runs inside a transaction, and replaces or merges per user choice (§7.1). An export with a password wraps this JSON as described in §7.3.
 
 ### 7.1 Scope and Merge Rules
 
@@ -314,3 +314,17 @@ The v2 files live in the shared folder `csn12/`. `<id>` is a `device_id`.
 **Compaction rule:** a device may drop lines up to `N` from its own file when every device not listed in any `retired` set has `read[<id>] >= N`. Tombstones are kept in the snapshot. Writes use a temp file and rename.
 
 **Join and retire:** a fresh install has no cursor and reads every peer file in full. Retiring a device adds its id to the retiring device's own `retired` list; a retired device is ignored by the compaction rule.
+
+### 7.3 Password-Protected Backup
+
+```json
+{
+  "format": "csn12-backup-encrypted",
+  "version": 1,
+  "kdf": { "name": "PBKDF2", "hash": "SHA-256", "iterations": 600000, "salt": "<base64, 16 bytes>" },
+  "cipher": { "name": "AES-GCM", "iv": "<base64, 12 bytes>" },
+  "data": "<base64: encrypted §7 JSON with its authentication tag>"
+}
+```
+
+Everything from the §7 JSON, including `device_id` and `exported_at`, is inside `data`. Salt and IV are new for every export. Method: TDD §4.11.
