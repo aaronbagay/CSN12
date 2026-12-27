@@ -14,6 +14,6 @@
     "integration/sprint2/02-schema.test.ts",
     "integration/sprint2/03-seed.test.ts",
     "integration/sprint2/04-baseRepository.test.ts",
-    "integration/sprint2/05-simpleRepositories.test.ts",
+    "integration/sprint2/05-simpleRepositories.test.ts"
   ]
 }

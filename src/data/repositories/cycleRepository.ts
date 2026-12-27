@@ -6,8 +6,10 @@
  */
 
 import type { LocalDate } from '../../domain/time/localDateTime';
-import { BaseRepository, type ColumnMap, type RepoContext, type StdFields } from './baseRepository';
+import { cycleDates } from '../../domain/twelveweek/cycleMath';
 import { todo } from '../todo';
+import { BaseRepository, type ColumnMap, type RepoContext, type StdFields } from './baseRepository';
+
 
 export interface Week extends StdFields {
   cycleId: string;
@@ -33,7 +35,8 @@ export class WeekRepository extends BaseRepository<Week> {
    * A cycle's weeks, ordered by week_no.
    */
   async listByCycle(cycleId: string): Promise<Week[]> {
-    return todo('WeekRepository.listByCycle', cycleId);
+   const weeks = await this.selectLive('cycle_id = $1 ORDER BY week_no', [cycleId]);
+   return weeks;
   }
 
   /**
@@ -43,14 +46,16 @@ export class WeekRepository extends BaseRepository<Week> {
    * Order by start_date. This is isLockDue from weekRules.ts, written as a query.
    */
   async listDueForLock(today: LocalDate): Promise<Week[]> {
-    return todo('WeekRepository.listDueForLock', today);
+    const weeks = await this.selectLive(`plan_locked_at IS NULL AND start_date < $1 AND cycle_id IN (SELECT id FROM cycles WHERE deleted_at IS NULL AND status <> 'closed') ORDER BY start_date`, [today]);
+    return weeks;
   }
 
   /**
    * The same for finalizing: finalized_at is empty and the week is over (end_date < today). See isFinalizeDue.
    */
   async listDueForFinalize(today: LocalDate): Promise<Week[]> {
-    return todo('WeekRepository.listDueForFinalize', today);
+    const weeks = await this.selectLive(`finalized_at IS NULL AND end_date < $1 AND cycle_id IN (SELECT id FROM cycles WHERE deleted_at IS NULL AND status <> 'closed') ORDER BY start_date`, [today]);
+    return weeks;
   }
 }
 
@@ -80,7 +85,8 @@ export class CycleRepository extends BaseRepository<Cycle> {
    * All cycles, ordered by start_date.
    */
   async list(): Promise<Cycle[]> {
-    return todo('CycleRepository.list');
+    const cycles = await this.selectLive('ORDER BY start_date');
+    return cycles;
   }
 
   /**
@@ -88,7 +94,8 @@ export class CycleRepository extends BaseRepository<Cycle> {
    * Same rule as dateRangesOverlap in cycleMath.ts: each one starts on or before the day the other ends.
    */
   async findOverlapping(startDate: LocalDate, endDate: LocalDate): Promise<Cycle[]> {
-    return todo('CycleRepository.findOverlapping', startDate, endDate);
+    const cycles = await this.selectLive('start_date <= $2 AND end_date >= $1', [startDate, endDate]);
+    return cycles;
   }
 
   /**
@@ -107,8 +114,7 @@ export class CycleRepository extends BaseRepository<Cycle> {
    * If any insert fails, the error leaves the callback and the transaction undoes all of it.
    */
   async createWithWeeks(data: { name: string; startDate: LocalDate; scoreTarget: number | null }): Promise<{ cycle: Cycle; weeks: Week[] }> {
-    return todo('CycleRepository.createWithWeeks', data);
-  }
+  return todo('CycleRepository.createWithWeeks', data);
 }
 
 export interface WeekScore {
