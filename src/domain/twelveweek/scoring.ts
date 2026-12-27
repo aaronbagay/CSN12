@@ -11,3 +11,23 @@
  * Spec: TDD §4.4; DATA_MODEL §4; SRS FR-SB-01..06
  * Tests: TC-SB-01..05, 09, 10 (unit); TC-SB-06..08, 11, 12 (integration)
  */
+
+export function weekScore(planned: number, completed: number): number | null {
+    if (planned === 0) {
+        return null;
+    }
+    return Math.round((completed / planned) * 100 * 10) / 10;
+}
+
+export function targetMet(cycleScore: number, scoreTarget: number): boolean {
+    return cycleScore >= scoreTarget;
+}
+
+export function cycleScore(weeks: { planned: number; completed: number }[]): number | null {
+    const totalPlanned = weeks.reduce((sum, week) => sum + week.planned, 0);
+    if (totalPlanned === 0) {
+        return null;
+    }
+    const totalCompleted = weeks.reduce((sum, week) => sum + week.completed, 0);
+    return totalCompleted / totalPlanned;
+}

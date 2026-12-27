@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "test:unit": "vitest run --project unit",
     "test:int": "vitest run --project integration",
-    "test:tz": "for tz in America/Regina America/Toronto UTC Pacific/Auckland; do echo \"== TZ=$tz\"; TZ=$tz vitest run --project unit tests/unit/recurrence.test.ts tests/unit/time.test.ts tests/unit/expand.test.ts || exit 1; done",
+    "test:tz": "node scripts/test-tz.mjs",
     "typecheck:tests": "tsc -p tests --noEmit"
   },
   "dependencies": {
