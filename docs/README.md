@@ -31,7 +31,9 @@ Suggested reading order: SRS → ARCHITECTURE → DATA_MODEL → CALENDAR_ENGINE
 | Android distributed by sideloading (`SCHEDULE_EXACT_ALARM`) | SRS FR-NT-02, ARCHITECTURE §7 |
 | v1 cross-device transfer by merge import; v2 continuous sync with Syncthing / Syncthing-Fork | SRS §4.10, ARCHITECTURE §8, DATA_MODEL §7.1, TDD §4.8 |
 | v2 sync design: per-device `changes-<id>.jsonl`, row-level conflicts, snapshot compaction, retire-device action, SAF folder access, merge on start/resume (desktop also on folder change), no stale-device prompt | SRS FR-SY-06/07, ARCHITECTURE §8 and AD-17, DATA_MODEL §7.2, TDD §4.9 |
-| Database unencrypted in v1; encryption need weighed later | ARCHITECTURE §9, AD-15 |
+| Database unencrypted in v1 (reviewed when metrics were added); backups are plain JSON with an optional password | SRS FR-DP-08, ARCHITECTURE §9, AD-15, AD-20, TDD §4.11 |
+| Daily metrics are for tracking only: independent of goals and cycles, with no score, penalty or lock; the trend chart is in v1 | SRS §4.11, ARCHITECTURE AD-18, TDD §4.10 |
+| Metrics move between devices through the same backup and merge import; entry ids are derived from metric and date | SRS FR-MT-10, ARCHITECTURE AD-19, DATA_MODEL §3.20 |
 | Cycle score = cumulative ratio | SRS FR-SB-03, TDD §4.4 |
 | Weekly plan auto-locks at end of day 1 | SRS FR-WP-02 |
 | Past weeks cannot be edited | SRS FR-WP-08, DATA_MODEL §5 rule 6 |
@@ -56,7 +58,8 @@ Suggested reading order: SRS → ARCHITECTURE → DATA_MODEL → CALENDAR_ENGINE
 | User-defined block types | FR-TB-08 (Could) |
 | Natural-language quick-add | Could |
 | Time zone support | Floating-time model; adding zones needs a migration and a data-model change |
-| Database encryption | Weigh before release; avoid choices that make adding it hard |
+| Database encryption | Reviewed 2026-12-27, not in v1; avoid choices that make adding it hard |
+| Import of earlier metric entries | FR-MT-14 (Could); format to be decided |
 
 ## Assumptions to Confirm
 
