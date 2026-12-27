@@ -9,6 +9,10 @@
     "unit/lagProgress.test.ts",
     "unit/weekRules.test.ts",
     "unit/planGeneration.test.ts",
-    "unit/blockRules.test.ts"
+    "unit/blockRules.test.ts",
+    "integration/sprint2/01-migrate.test.ts",
+    "integration/sprint2/02-migrate.test.ts",
+    "integration/sprint2/03-migrate.test.ts",
+    "integration/sprint2/04-migrate.test.ts",
   ]
 }

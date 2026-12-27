@@ -151,6 +151,7 @@ export async function migrate(
         );
       });
     } catch (error) {
+      console.error(error);
       throw new AppError('MIGRATION_FAILED', {
         version: migration.version,
         name: migration.name,
@@ -166,6 +167,7 @@ export async function migrate(
       throw new Error(`PRAGMA quick_check returned ${String(check?.quick_check)}`);
     }
   } catch (error) {
+    console.error(error);
     throw new AppError('MIGRATION_FAILED', { reason: String(error) });
   }
 
