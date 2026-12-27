@@ -192,6 +192,7 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | TC-TB-11 | FR-TB-06 | Unit | Two block instances overlapping | `BLOCK_BLOCK_OVERLAP` |
 | TC-TB-12 | FR-TB-02, 04 | Unit | Workdays set to Mon-Sat; no buffers | `MISSING_BUFFER_DAY` ×6 |
 | TC-TB-13 | FR-TB-03 | Int | Edit label, color, limits and days of a type; disable breakout; try to delete a seeded type | Edits persist after restart; disabled type yields no `MISSING_BREAKOUT`; deletion rejected |
+| TC-TB-14 | FR-TB-06 | Unit | Strategic block on Monday + all-day event on Monday | No `BLOCK_OVERLAP` |
 
 ### 5.9 Week 13 Review and Transition
 
@@ -344,7 +345,7 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | FR-GT-01..08 | TC-GT-01..12 |
 | FR-WP-01..08 | TC-WP-01..17 (FR-WP-04 also TC-SB-06) |
 | FR-SB-01..07 | TC-SB-01..13 |
-| FR-TB-01..07 | TC-TB-01..13 |
+| FR-TB-01..07 | TC-TB-01..14 |
 | FR-CAL-01 | TC-CAL-01, TC-LAY-07 |
 | FR-CAL-02 | TC-CAL-02 |
 | FR-CAL-03 | TC-CAL-03, TC-LAY-05, 06 |

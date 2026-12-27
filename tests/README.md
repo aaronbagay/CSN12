@@ -1,6 +1,6 @@
 # Tests
 
-The unit and integration tests for every case in [TEST_PLAN.md](../docs/TEST_PLAN.md) that runs in Node. They were written **before** the code, so right now almost all of them fail. That's the starting point: you implement a module until its tests pass, then move on to the next.
+The unit and integration tests for every case in [TEST_PLAN.md](../docs/TEST_PLAN.md) that runs in Node. They were written **before** the code, so tests for modules that aren't written yet fail. That's the starting point: you implement a module until its tests pass, then move on to the next.
 
 ## Running them
 
@@ -13,16 +13,18 @@ The unit and integration tests for every case in [TEST_PLAN.md](../docs/TEST_PLA
 | `pnpm vitest run tests/unit/scoring.test.ts` | One file |
 | `pnpm vitest run -t "TC-SB-04"` | Only tests whose name contains `TC-SB-04` |
 | `pnpm test:tz` | Recurrence and time tests under all four time zones (TEST_PLAN ENV-TZ) |
+| `pnpm test:done` | What CI requires: types, tests and coverage for the finished modules, listed in `tests/tsconfig.done.json`. Add a file there when its module is done |
+| `pnpm lint` | ESLint, including the rule that `src/domain` stays pure |
 | `pnpm typecheck:tests` | Type-checks tests against `src/` |
 
 ## Where to start
 
 Follow the sprint order in [IMPLEMENTATION_PLAN.md](../docs/IMPLEMENTATION_PLAN.md). Each step only needs the ones before it:
 
-1. **S1 domain:** `time.test.ts` → `cycleMath` → `cycleStatus` → `scoring` → `lagProgress` → `weekRules` → `planGeneration`
+1. **S1 domain:** `time.test.ts` → `cycleMath` → `cycleStatus` → `scoring` → `lagProgress` → `weekRules` → `planGeneration` → `blockRules` (with `src/domain/calendar/conflicts.ts`)
 2. **S2 persistence:** the SQL in `src/data/migrations`, `src/data/migrate.ts`, then `integration/schema.test.ts` and `persistence.test.ts`
-3. **S3 recurrence:** `recurrence.test.ts` → `expand.test.ts`
-4. **S4 calendar engine:** `layout`, `blockRules`, `reminders`, `undo`, `ics`, `mergeRules`, then `integration/editScopes.test.ts`
+3. **S3 recurrence:** `recurrence.test.ts` → `expand.test.ts` → `blockRulesRecurring.test.ts`
+4. **S4 calendar engine:** `layout`, `reminders`, `undo`, `ics`, `mergeRules`, then `integration/editScopes.test.ts`
 5. **S5 services:** the rest of `integration/`, finishing with `fullCycle.test.ts` (the M3 milestone)
 
 ## What each test file tells you

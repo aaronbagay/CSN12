@@ -50,6 +50,7 @@ describe('week score', () => {
     expect(weekScore(3, 2)).toBe(66.7);
     expect(weekScore(8, 7)).toBe(87.5);
     expect(weekScore(1, 1)).toBe(100);
+    expect(weekScore(80, 23)).toBe(28.8); // exactly 28.75, which floating point can turn into 28.7
   });
 });
 

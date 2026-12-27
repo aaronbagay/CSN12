@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["../src"],
+  "files": [
+    "unit/time.test.ts",
+    "unit/cycleMath.test.ts",
+    "unit/cycleStatus.test.ts",
+    "unit/scoring.test.ts",
+    "unit/lagProgress.test.ts",
+    "unit/weekRules.test.ts",
+    "unit/planGeneration.test.ts",
+    "unit/blockRules.test.ts"
+  ]
+}

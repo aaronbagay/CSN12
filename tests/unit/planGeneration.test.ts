@@ -11,6 +11,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { expectAppError } from '../support/expectAppError';
 import { isTacticActiveInWeek, planTacticTasks } from '../../src/domain/twelveweek/planGeneration';
 
 const W1 = '2027-01-04';
@@ -46,6 +47,15 @@ describe('TC-WP-02 more tasks than preferred days', () => {
     expect(planTacticTasks({ weeklyTarget: 1, preferredDays: 'TU,TH', weekStartDate: W1, existingCount: 0 })).toEqual([
       { dueDate: '2027-01-05' },
     ]);
+  });
+});
+
+describe('preferred days', () => {
+  it('an unknown day code is INVALID_INPUT', () => {
+    expectAppError(
+      () => planTacticTasks({ weeklyTarget: 1, preferredDays: 'MO,XX', weekStartDate: W1, existingCount: 0 }),
+      'INVALID_INPUT',
+    );
   });
 });
 
