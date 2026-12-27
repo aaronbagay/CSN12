@@ -86,6 +86,7 @@ describe('mutations on a locked week', () => {
   it('TC-WP-08: rescheduling inside the week is fine; outside it is TASK_OUT_OF_WEEK', () => {
     expect(() => assertTacticTaskMutation(LOCKED, { kind: 'reschedule', dueDate: '2027-01-07' })).not.toThrow();
     expect(() => assertTacticTaskMutation(LOCKED, { kind: 'reschedule', dueDate: '2027-01-10' })).not.toThrow();
+    expect(() => assertTacticTaskMutation(LOCKED, { kind: 'reschedule', dueDate: null })).not.toThrow();
     expectAppError(
       () => assertTacticTaskMutation(LOCKED, { kind: 'reschedule', dueDate: '2027-01-11' }),
       'TASK_OUT_OF_WEEK',

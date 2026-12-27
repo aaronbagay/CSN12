@@ -164,10 +164,10 @@ Place multi-day items first into rows ("lanes") so that spans do not overlap wit
 | `BREAKOUT_TOO_LONG` | A breakout instance longer than `max_minutes` |
 | `MISSING_BUFFER_DAY` | A workday with no buffer instance |
 | `BUFFER_OUT_OF_RANGE` | Buffer shorter than min or longer than max |
-| `BLOCK_OVERLAP` | A non-block event overlaps a strategic or breakout instance |
+| `BLOCK_OVERLAP` | A timed non-block event overlaps a strategic or breakout instance (all-day events are ignored) |
 | `BLOCK_BLOCK_OVERLAP` | Two block instances overlap |
 
-Warnings never prevent saving. Workdays default to Monday-Friday (setting).
+Warnings never prevent saving. Workdays default to Monday-Friday (setting). A block counts for the week and day it starts in. Blocks of a disabled type are treated as ordinary events.
 
 ## 10. ICS Import/Export
 

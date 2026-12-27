@@ -10,7 +10,7 @@
  *   settings.set(key, value: string)
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { addGoalWithTactics, createC1, createTestApp, type TestApp } from '../support/testApp';
 
 let app: TestApp;

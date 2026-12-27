@@ -31,14 +31,20 @@ jobs:
       - name: Build (tsc + vite)
         run: pnpm build
 
-      # TODO: remove continue-on-error from the next two steps once the domain
-      # stubs in src/ are implemented (Sprint S1). Until then the stub-driven
-      # test suites fail by design, and this keeps them visible without blocking.
-      - name: Typecheck tests
+      - name: Lint
+        run: pnpm lint
+
+      # Required: the test files listed in tests/tsconfig.done.json, plus the coverage floors.
+      - name: Finished modules (types, tests, coverage)
+        run: pnpm test:done
+
+      # For information: everything, including tests written ahead of the code for later sprints.
+      # TODO: remove these two steps' continue-on-error (and test:done) once every module is written.
+      - name: Typecheck all tests
         continue-on-error: true
         run: pnpm typecheck:tests
 
-      - name: Unit and integration tests
+      - name: All unit and integration tests
         continue-on-error: true
         run: pnpm test
 
@@ -60,13 +66,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Same temporary allowance as above (remove with it); Toronto is the
-      # mandatory DST zone.
-      - name: Run recurrence, time and expansion tests
+      - name: Time tests
+        env:
+          TZ: ${{ matrix.tz }}
+        run: pnpm exec vitest run --project unit tests/unit/time.test.ts
+
+      # TODO: merge into the step above when the recurrence engine is written (Sprint S3).
+      # Toronto is the mandatory DST zone.
+      - name: Recurrence and expansion tests
         continue-on-error: true
         env:
           TZ: ${{ matrix.tz }}
-        run: pnpm exec vitest run --project unit tests/unit/recurrence.test.ts tests/unit/time.test.ts tests/unit/expand.test.ts
+        run: pnpm exec vitest run --project unit tests/unit/recurrence.test.ts tests/unit/expand.test.ts
 
   rust:
     name: Rust check and clippy

@@ -50,8 +50,8 @@ Each sprint lists its goal, scope, the TEST_PLAN cases that must pass, and the e
 **Goal:** floating time, cycles, scoring, block rules as pure functions with no I/O.
 - Floating date/time helpers, week math (Monday weeks), `Clock` and `IdGen` interfaces.
 - Cycle date math, status state machine, 13-week generation.
-- Execution score, cumulative cycle score, lag progress, block-type rule evaluation (warnings only).
-- **Tests:** TC-CY-01..07, TC-SB-01..13 (pure ones), TC-TB unit cases, TC-GT unit cases, TC-WP unit cases for lock math.
+- Execution score, cumulative cycle score, lag progress, weekly task planning (the pure part), block-type rule evaluation (warnings only).
+- **Tests:** TC-CY-01, 02, 07, TC-SB-01..13 (pure ones), TC-TB unit cases except TC-TB-06 (S3), TC-GT unit cases, TC-WP unit cases for lock math.
 - **Exit:** domain coverage ≥ 90% lines; no import of Tauri or UI code in `domain/`.
 
 ### S2: Persistence (Phase 1)
@@ -150,6 +150,7 @@ Scheduled after v1 is in use; confirm scope before starting.
 
 - Typecheck, lint and tests green in CI (the small Ubuntu job from S0); from S11 also the Windows, Fedora and Android jobs.
 - Every TEST_PLAN case listed for the sprint passes; new behavior without a case gets a case added to TEST_PLAN first.
+- Each finished module's test file is listed in `tests/tsconfig.done.json`, so CI requires it. Steps: [tests/README.md](../tests/README.md#when-a-module-is-finished).
 - Coverage floors hold (domain ≥ 90%, services ≥ 80%, repositories ≥ 80%).
 - No test reads the real clock or a real random source.
 - Docs updated where behavior changed (SRS, DATA_MODEL, CALENDAR_ENGINE, TDD); version bumped.

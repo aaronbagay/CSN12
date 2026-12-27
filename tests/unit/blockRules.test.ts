@@ -1,5 +1,5 @@
 /**
- * Cases: TC-TB-02..07, 11, 12
+ * Cases: TC-TB-02..05, 07, 11, 12, 14 (TC-TB-06 needs the recurrence engine: see blockRulesRecurring.test.ts)
  * Target: src/domain/twelveweek/blockRules.ts
  * Inject Clock and IdGen; never read the real time (TEST_PLAN §2). Standard fixture: tests/support/fixtures.ts.
  *
@@ -15,9 +15,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { evaluateWeekBlocks, type BlockWarning } from '../../src/domain/twelveweek/blockRules';
-import { expand } from '../../src/domain/calendar/expand';
-import { createRecurrenceEngine } from '../../src/domain/calendar/recurrenceEngine';
-import { C1_W1_RANGE, SEED_BLOCK_TYPES, compliantWeekW1, inst, master } from '../support/fixtures';
+import { C1_W1_RANGE, SEED_BLOCK_TYPES, compliantWeekW1, inst } from '../support/fixtures';
 
 const codes = (ws: BlockWarning[]) => ws.map((w) => w.code).sort();
 const evaluate = (instances = compliantWeekW1(), types = SEED_BLOCK_TYPES, opts?: { workdays?: number[] }) =>
@@ -104,28 +102,12 @@ describe('TC-TB-05 empty week', () => {
   });
 });
 
-describe('TC-TB-06 recurring buffer', () => {
-  it('a weekday buffer series (30 min) satisfies every workday', () => {
-    const series = master({
-      id: 'buf',
-      start: '2027-01-04T16:00',
-      end: '2027-01-04T16:30',
-      rrule: 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',
-      blockType: 'buffer',
-    });
-    const buffers = expand(series, [], C1_W1_RANGE, { engine: createRecurrenceEngine() });
-    expect(buffers).toHaveLength(5);
-    const week = [...without('buffer'), ...buffers];
-    const warnings = evaluate(week);
-    expect(warnings.filter((w) => w.code === 'MISSING_BUFFER_DAY' || w.code === 'BUFFER_OUT_OF_RANGE')).toEqual([]);
-  });
-});
-
 describe('TC-TB-07 other events overlapping a block', () => {
   it('a meeting inside the strategic block is BLOCK_OVERLAP', () => {
-    const strategic = compliantWeekW1().find((i) => i.blockType === 'strategic')!; // Mon 09-12
+    const week = compliantWeekW1(); // build once: every call makes new instance keys
+    const strategic = week.find((i) => i.blockType === 'strategic')!; // Mon 09-12
     const meeting = inst({ start: '2027-01-04T10:00', end: '2027-01-04T11:00', title: 'Meeting' });
-    const warnings = evaluate([...compliantWeekW1(), meeting]);
+    const warnings = evaluate([...week, meeting]);
     expect(codes(warnings)).toEqual(['BLOCK_OVERLAP']);
     expect([warnings[0].instanceKey, warnings[0].otherInstanceKey]).toEqual(
       expect.arrayContaining([strategic.instanceKey, meeting.instanceKey]),
@@ -140,6 +122,13 @@ describe('TC-TB-07 other events overlapping a block', () => {
   it('a meeting overlapping the breakout is BLOCK_OVERLAP too', () => {
     const meeting = inst({ start: '2027-01-09T11:00', end: '2027-01-09T13:00', title: 'Call' });
     expect(codes(evaluate([...compliantWeekW1(), meeting]))).toEqual(['BLOCK_OVERLAP']);
+  });
+});
+
+describe('TC-TB-14 all-day events', () => {
+  it('an all-day event on the day of a block is not an overlap', () => {
+    const holiday = inst({ start: '2027-01-04T00:00', end: '2027-01-05T00:00', allDay: true, title: 'Holiday' });
+    expect(evaluate([...compliantWeekW1(), holiday])).toEqual([]);
   });
 });
 
@@ -167,5 +156,18 @@ describe('rules are data, not code (TC-TB-08, 13 at unit level)', () => {
   it('a disabled type produces no warnings at all', () => {
     const types = SEED_BLOCK_TYPES.map((t) => (t.key === 'breakout' ? { ...t, enabled: false } : t));
     expect(evaluate(without('breakout'), types)).toEqual([]);
+  });
+
+  it('a block of a disabled type counts as an ordinary event when it overlaps another block', () => {
+    const types = SEED_BLOCK_TYPES.map((t) => (t.key === 'breakout' ? { ...t, enabled: false } : t));
+    const breakout = inst({ start: '2027-01-04T11:00', end: '2027-01-04T13:00', blockType: 'breakout' });
+    expect(codes(evaluate([...without('breakout'), breakout], types))).toEqual(['BLOCK_OVERLAP']);
+  });
+
+  it('a type changed to once a week needs only one block', () => {
+    const types = SEED_BLOCK_TYPES.map((t) => (t.key === 'buffer' ? { ...t, per: 'week' as const } : t));
+    const buffer = inst({ start: '2027-01-06T16:00', end: '2027-01-06T16:30', blockType: 'buffer' });
+    expect(evaluate([...without('buffer'), buffer], types)).toEqual([]);
+    expect(evaluate(without('buffer'), types)).toEqual([{ code: 'MISSING_BUFFER_DAY' }]);
   });
 });
