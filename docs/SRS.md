@@ -12,7 +12,7 @@ A cross-platform, fully on-device planner that enforces the **12-Week Year** sys
 
 **Platforms:** Windows, Linux, Android. **Stack:** Tauri 2, React + TypeScript, SQLite (`tauri-plugin-sql`).
 
-**In scope:** everything above; local persistence; reminders; ICS import/export; JSON backup/restore; manual cross-device transfer by merge import (§4.10).
+**In scope:** everything above; local persistence; reminders; ICS import/export; JSON backup/restore; manual cross-device transfer by merge import (§4.10); daily metrics (§4.11).
 
 **Out of scope (v1):** time zones (all times are floating local wall-clock), Google Calendar sync or any network service, guests/invitations/RSVP, video-meeting links, calendar sharing, continuous cross-device sync (v2; v1 has manual merge import, see §4.10 and NFR-11), iOS/macOS.
 
@@ -31,6 +31,9 @@ A cross-platform, fully on-device planner that enforces the **12-Week Year** sys
 | Time block | Calendar event of a prescribed type: Strategic, Buffer, Breakout. |
 | Week 13 | Review, reflection and transition week between cycles. |
 | Floating time | Wall-clock time with no zone attached; interpreted in the device's local zone. |
+| Metric | A user-defined value tracked daily, independent of goals and cycles. |
+| Entry | The value of one metric on one date. |
+| Check-in | Recording the day's metric entries. |
 
 ## 3. Constraints and Assumptions
 
@@ -150,13 +153,14 @@ Priority: **M** = must (MVP), **S** = should, **C** = could.
 
 | ID | P | Requirement |
 |---|---|---|
-| FR-DP-01 | M | Every event, task, goal, indicator, plan item, score snapshot and review is stored in local SQLite. |
+| FR-DP-01 | M | Every event, task, goal, indicator, plan item, score snapshot, review, metric and metric entry is stored in local SQLite. |
 | FR-DP-02 | M | All multi-row writes are transactional. |
 | FR-DP-03 | M | Schema changes use forward-only versioned migrations. A backup copy of the database is taken before migrating. |
 | FR-DP-04 | M | Full export to and import from a JSON backup file (Replace or Merge, see §4.10). |
-| FR-DP-05 | M | Deletes are soft (`deleted_at`) with a purge setting. |
-| FR-DP-06 | S | Sync-ready fields exist on every entity: UUIDv7 id, `rev`, `updated_at`, `device_id`; changes are recorded in `change_log`. |
+| FR-DP-05 | M | Deletes are soft (`deleted_at`) with a purge setting. Purge skips cleared metric entries, which hold no value or note. |
+| FR-DP-06 | S | Sync-ready fields exist on every entity: UUIDv7 id (metric entries use an id derived from the metric and date), `rev`, `updated_at`, `device_id`; changes are recorded in `change_log`. |
 | FR-DP-07 | M | The database lives in the platform's standard app data directory. |
+| FR-DP-08 | S | User can set an optional password when exporting a backup. The file is then encrypted and needs that password to import (Replace or Merge). Without a password the export is plain JSON, and the app says so. The password is never stored, and the app warns that it cannot be recovered. |
 
 ### 4.9 Notifications (FR-NT)
 
@@ -165,7 +169,7 @@ Priority: **M** = must (MVP), **S** = should, **C** = could.
 | FR-NT-01 | M | Event and task reminders fire as OS notifications on all three platforms. |
 | FR-NT-02 | M | **Android: reminders use `SCHEDULE_EXACT_ALARM` (not `USE_EXACT_ALARM`).** The app shows an in-app explanation and sends the user to the system "Alarms & reminders" grant screen. If not granted, reminders fall back to inexact alarms and a persistent banner explains the limitation. |
 | FR-NT-03 | M | Android reminders are rescheduled after reboot, time change, and app update. |
-| FR-NT-04 | S | Optional prompts: morning daily plan, start-of-week planning, end-of-week review. Times configurable. |
+| FR-NT-04 | S | Optional prompts: morning daily plan, start-of-week planning, end-of-week review, daily metrics check-in (default off). Times configurable. |
 | FR-NT-05 | M | Desktop: the app is a tray-resident process. Closing the window hides it to the tray and reminders keep firing. Quit from the tray menu stops reminders, and the app says so before quitting. A "start at login" setting (default on) starts the app hidden in the tray. On a Linux desktop without tray support the app warns and keeps the window open. |
 
 ### 4.10 Cross-Device Transfer (FR-SY)
@@ -181,6 +185,27 @@ Priority: **M** = must (MVP), **S** = should, **C** = could.
 | FR-SY-07 | C | v2: a device that has been replaced can be retired from any remaining device, so it no longer blocks compaction. A fresh install joins by merging the existing snapshots. |
 
 The live database file is never synced; only exported data is.
+
+### 4.11 Metrics (FR-MT)
+
+Daily self-monitoring, separate from the 12-Week Year system.
+
+| ID | P | Requirement |
+|---|---|---|
+| FR-MT-01 | M | User can define a metric with a name, a type (`scale`, `number` or `boolean`) and an optional unit. A scale requires a whole-number minimum and maximum, with minimum < maximum; negative values are allowed. A number may have a minimum, a maximum, both or neither. A name already in use by another metric shows a warning but is allowed. |
+| FR-MT-02 | M | User can edit a metric's name, unit and range, and reorder metrics. The type cannot change once the metric has entries. Changing the range never alters existing entries. |
+| FR-MT-03 | M | User can archive and unarchive a metric. An archived metric is hidden from the check-in; its entries are kept and stay viewable. Metrics cannot be deleted in v1. |
+| FR-MT-04 | M | A check-in screen shows every active metric for one date in a single view, in the user's order, and opens on today. Each value is saved as it is entered. A check-in of nine metrics without notes takes under one minute. |
+| FR-MT-05 | M | A metric has at most one entry per date; entering a value again replaces it. Scale values are whole numbers within the range, number values respect any limits set, and boolean values are yes or no. Invalid values are rejected. |
+| FR-MT-06 | M | A metric with no entry for a date is shown as "not recorded", which is distinct from 0 and from "no". Clearing an entry returns that date to "not recorded". |
+| FR-MT-07 | M | User can add, change or clear entries for any past date, with no time limit. Entries for future dates are rejected. |
+| FR-MT-08 | M | An entry can carry an optional text note. |
+| FR-MT-09 | M | Metrics are independent of goals and cycles. They work with no cycle present, are not affected by locked weeks, finalized weeks or closed cycles, and never change an execution score. Missed days carry no penalty. |
+| FR-MT-10 | M | Metrics and entries are included in backup, Replace and Merge (§4.10). Entries for the same metric and date made on two devices are the same entry, resolved by FR-SY-02, and are never rejected as duplicates. |
+| FR-MT-11 | M | A trend chart overlays one or more selected metrics over a chosen date range. Each metric is drawn against its own range, actual values can be read from the chart, and dates that are not recorded appear as gaps. |
+| FR-MT-12 | S | Each point on a scale can have a short description, shown during the check-in, so that ratings stay consistent over time. |
+| FR-MT-13 | M | The app ships with no predefined metrics. Notifications never contain metric names, values or notes. |
+| FR-MT-14 | C | User can import earlier entries from a file. The format is to be decided. |
 
 ## 5. Non-Functional Requirements
 

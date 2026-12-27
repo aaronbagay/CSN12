@@ -232,6 +232,11 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | TC-DP-17 | FR-SY-04 | Int | Incoming cycle overlapping a local cycle; incoming goal whose cycle is missing | Both rejected and listed; local rows untouched |
 | TC-DP-18 | FR-SY-05 | Int | Merge brings extra completed tasks into a finalized week | Tasks applied despite the guard; `week_scores` recomputed |
 | TC-DP-19 | FR-SY-01, 02 | Int | A creates event e1, B creates event e2; exchange files both ways with Merge | Both devices hold e1 and e2 with identical checksums |
+| TC-DP-20 | FR-DP-08 | Int | Export with password "pässword"; Replace-import into an empty DB; Merge-import into another DB | Both succeed; row counts and per-table checksums equal the original |
+| TC-DP-21 | FR-DP-08 | Int | Import that file with no password; with a wrong one; with the right one after changing one byte of `data` | `BACKUP_PASSWORD_REQUIRED`; `BACKUP_DECRYPT_FAILED`; `BACKUP_DECRYPT_FAILED`. DB unchanged each time |
+| TC-DP-22 | FR-DP-08 | Int | DB holds a metric "Focus" with the note "sample note"; export twice with the same password; search both files, `settings` and logs | No metric name, note or password found; the two files differ |
+| TC-DP-23 | FR-DP-08 | Comp | Export screen: leave the password empty; enter two that differ; enter two that match | Plain-JSON notice; export blocked; export allowed after the cannot-be-recovered warning |
+| TC-DP-24 | FR-DP-08 | Dev | Export with a password on each of WIN, LIN and AND; import each file on the other two | All six imports succeed |
 
 ### 5.11 Reminders and Notifications
 
@@ -253,6 +258,7 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | TC-NT-14 | FR-NT-05 | Dev | WIN, LIN | Choose Quit from the tray menu | Notice that reminders will stop; process exits; no reminder fires |
 | TC-NT-15 | FR-NT-05 | Dev | WIN, LIN | "Start at login" on; restart the computer | App starts hidden in the tray; a due reminder fires |
 | TC-NT-16 | FR-NT-05 | Dev | LIN | Desktop without tray support | App warns and the window stays open when closed |
+| TC-NT-17 | FR-NT-04, FR-MT-13 | Dev | WIN, LIN, AND | Fresh install; then enable the check-in prompt at 21:00, with "Focus" defined | Off at first; then a notification at 21:00 that contains no metric name, value or note |
 
 ### 5.12 Calendar Features
 
@@ -290,6 +296,42 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | TC-NFR-09 | NFR-10 | Int | Schema test | No user-facing time column stores offsets or `Z` |
 | TC-NFR-10 | NFR-11 | Int | Schema test | Every entity table has `id`, `rev`, `created_at`, `updated_at`, `deleted_at`, `device_id` |
 
+### 5.14 Metrics
+
+**Metrics fixture:** "Focus" (scale, -3 to 3), "Water" (number, minimum 0, unit L), "Read" (boolean), in that order. Clock 2027-01-20 unless noted. C1 is the standard fixture (§4).
+
+| ID | Req | Lvl | Setup → Action | Expected |
+|---|---|---|---|---|
+| TC-MT-01 | FR-MT-01 | Int | Create the three fixture metrics | All fields persist, including the negative minimum |
+| TC-MT-02 | FR-MT-01 | Unit | Scale with no maximum; scale 3 to 3; scale 0 to 2.5; empty name; number with no limits | First four rejected; last accepted |
+| TC-MT-03 | FR-MT-01 | Int | Create a second metric named "Focus" | Saved with a warning |
+| TC-MT-04 | FR-MT-02 | Int | Rename "Water", change its unit to mL, move it to first place; reopen the list | Changes persist; order is Water, Focus, Read |
+| TC-MT-05 | FR-MT-02 | Int | "Focus" has no entries: change type to number. "Read" has one entry: change type to scale | First accepted; second rejected, `METRIC_TYPE_LOCKED` |
+| TC-MT-06 | FR-MT-02 | Int | "Focus" entry 3 on 01-19; change the range to -2..2; then enter 3 on 01-20 | The 01-19 entry is still 3; the new entry is rejected |
+| TC-MT-07 | FR-MT-03 | Int | "Read" has entries; archive it, open the check-in, then unarchive it | Hidden from the check-in while archived; entries still returned by queries; back in the check-in afterwards |
+| TC-MT-08 | FR-MT-04 | Comp | Open the check-in | Date is 2027-01-20; all three metrics in one view, in order |
+| TC-MT-09 | FR-MT-04 | E2E | Enter Focus = 1; kill the app without any save action; reopen | Focus = 1 for that date |
+| TC-MT-10 | FR-MT-04 | Manual | Nine metrics (4 scale, 1 number, 4 boolean); time a full check-in without notes on Android and on desktop | Under 60 s on each |
+| TC-MT-11 | FR-MT-05 | Int | Enter Focus = 1, then Focus = 2, for the same date | One entry, value 2, `rev` = 2 |
+| TC-MT-12 | FR-MT-05 | Unit | Focus: -3, 3, -4, 4, 1.5. Water: 2.5, -1 | Accepted: -3, 3, 2.5. The rest rejected, `METRIC_VALUE_INVALID` |
+| TC-MT-13 | FR-MT-06 | Comp | Focus = 0 and Read = no on 01-19; nothing on 01-18 | 01-19 shows 0 and "no"; 01-18 shows "not recorded" for both |
+| TC-MT-14 | FR-MT-06 | Int | Enter Focus = 1 with a note, clear it, then enter Focus = 2 for the same date | "Not recorded" after clearing, with the stored value and note empty; then one entry, value 2, no uniqueness error |
+| TC-MT-15 | FR-MT-07 | Int | Add an entry for 2026-06-01; change it; clear it | All accepted |
+| TC-MT-16 | FR-MT-07 | Int | Clock 2027-01-20T23:59: enter for 01-21. Clock 2027-01-21T00:00: enter for 01-21 | First rejected, `METRIC_DATE_IN_FUTURE`; second accepted |
+| TC-MT-17 | FR-MT-08 | Int | Add a note to an entry; edit it; remove it | Note persists and updates; the value is unchanged throughout |
+| TC-MT-18 | FR-MT-09 | Int | No cycle exists; create a metric and an entry | Both saved |
+| TC-MT-19 | FR-MT-09 | Int | C1 week 1 finalized; add, change and clear an entry for 2027-01-06. Close C1; repeat | All accepted; no `WEEK_FINALIZED` or `CYCLE_CLOSED` |
+| TC-MT-20 | FR-MT-09 | Int | C1 week 3 with known scores; add entries on some days and leave others empty | Weekly and cumulative scores unchanged; no warnings about missed days |
+| TC-MT-21 | FR-MT-10 | Int | Export the fixture with entries, notes and one archived metric; Replace-import into an empty DB | Row counts and per-table checksums equal the original |
+| TC-MT-22 | FR-MT-10, FR-SY-02 | Int | Devices A and B share "Focus"; A enters 1 and B later enters 2 for 01-20; merge both ways | One entry on each device, value 2; nothing rejected |
+| TC-MT-23 | FR-MT-10, FR-SY-04 | Int | Merge a file holding a new metric and its entries; then a file holding an entry whose metric is missing | First: all inserted. Second: entry rejected and listed |
+| TC-MT-24 | FR-MT-10 | Int | A and B each create their own "Read" metric with entries; merge | Both metrics and all entries kept |
+| TC-MT-25 | FR-MT-06, 10 | Int | A clears an entry and merges to B; A runs purge, then re-enters that date; merge B's file into A | A's re-entered value survives |
+| TC-MT-26 | FR-MT-11 | Unit | Build chart series for 01-18 to 01-20: Focus -3, none, 3; Water 1, 2, none | Focus positions 0, `null`, 1 within its range; Water has `null` on 01-20; actual values included |
+| TC-MT-27 | FR-MT-11 | Comp | Select Focus and Water; then deselect Water | Both drawn and named in the legend, lines broken at gaps; then only Focus |
+| TC-MT-28 | FR-MT-12 | Comp | Describe point 2 of Focus as "Good"; open the check-in and select 2 | "Good" is shown; points without a description show only the number |
+| TC-MT-29 | FR-MT-13 | Int | Fresh DB after all migrations and seeds | No metrics and no entries |
+
 ## 6. Traceability
 
 | Requirement | Cases |
@@ -321,12 +363,13 @@ Series S: daily 09:00, `COUNT=5` from 2027-01-04 (Jan 4-8).
 | FR-CAL-16 | TC-CAL-14, 15 |
 | FR-CAL-17 | TC-CAL-16, TC-REC-14, 19 |
 | FR-RV-01..08 | TC-RV-01..10 |
-| FR-DP-01..07 | TC-DP-01..11 |
+| FR-DP-01..08 | TC-DP-01..11, 20..24 |
 | FR-SY-01..05 | TC-DP-12..19 |
-| FR-NT-01..05 | TC-NT-01, 05..16, TC-WP-17 |
+| FR-NT-01..05 | TC-NT-01, 05..17, TC-WP-17 |
+| FR-MT-01..13 | TC-MT-01..29 (FR-MT-13 also TC-NT-17) |
 | NFR-01..11 | TC-NFR-01..10, TC-DP-10 (NFR-05) |
 
-**Coverage gaps:** four *Could* requirements have no case yet; add when promoted: FR-CAL-18 (weekend toggle, week numbers, working hours shading), FR-TB-08 (user-defined block types), FR-SY-06 and FR-SY-07 (v2 Syncthing sync and retire device; cases are written when v2 is scheduled, covering change-file append, snapshot compaction, join, retire, and the Android folder permission). Past-week immutability (FR-WP-08) is covered by TC-SB-08 and TC-WP-13..17.
+**Coverage gaps:** five *Could* requirements have no case yet; add when promoted: FR-CAL-18 (weekend toggle, week numbers, working hours shading), FR-TB-08 (user-defined block types), FR-SY-06 and FR-SY-07 (v2 Syncthing sync and retire device; cases are written when v2 is scheduled, covering change-file append, snapshot compaction, join, retire, and the Android folder permission), and FR-MT-14 (import of earlier metric entries; cases are written when the format is decided). Past-week immutability (FR-WP-08) is covered by TC-SB-08 and TC-WP-13..17.
 
 ## 7. Defect Severity
 
