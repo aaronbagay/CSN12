@@ -150,6 +150,7 @@ Scheduled after v1 is in use; confirm scope before starting.
 
 - Typecheck, lint and tests green in CI (the small Ubuntu job from S0); from S11 also the Windows, Fedora and Android jobs.
 - Every TEST_PLAN case listed for the sprint passes; new behavior without a case gets a case added to TEST_PLAN first.
+- Each finished module's test file is listed in `tests/tsconfig.done.json`, so CI requires it. Steps: [tests/README.md](../tests/README.md#when-a-module-is-finished).
 - Coverage floors hold (domain ≥ 90%, services ≥ 80%, repositories ≥ 80%).
 - No test reads the real clock or a real random source.
 - Docs updated where behavior changed (SRS, DATA_MODEL, CALENDAR_ENGINE, TDD); version bumped.

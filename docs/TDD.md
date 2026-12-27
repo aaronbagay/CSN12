@@ -322,12 +322,12 @@ Settings are read through `SettingsService` with typed accessors and defaults. `
 | Item | Design |
 |---|---|
 | Toolchain | Node LTS, pnpm, React, Rust stable, Tauri 2 CLI, Android SDK/NDK (for Android builds) |
-| Scripts | `dev`, `build`, `test:unit`, `test:int`, `test:e2e`, `lint`, `typecheck`, `tauri android build` |
+| Scripts | `dev`, `build`, `test:unit`, `test:int`, `test:done`, `test:tz`, `test:e2e`, `lint`, `typecheck:tests`, `tauri android build` |
 | Local checks | `typecheck`, `lint`, `test:unit`, `test:int` and the recurrence suite under all four ENV-TZ zones, as scripts that CI also runs |
 | CI from S0 | One Ubuntu job on every push or pull request: typecheck, lint, unit and integration tests in Node, recurrence suite under the four ENV-TZ zones |
 | CI added in S11 | Windows build; Ubuntu desktop build (`.deb`, AppImage); Fedora container job (`.rpm`); Android build (assemble, lint); installers kept as artifacts |
 | Artifacts | Development: Linux built from source on Kali and Fedora (`pnpm tauri build`), Android debug apk built locally. From the S11 CI jobs: Windows installer, Linux `.deb`, `.rpm` and AppImage, Android APK |
-| Quality gates | Typecheck, lint, unit and integration tests green; coverage floors from TEST_PLAN.md |
+| Quality gates | Typecheck, lint, unit and integration tests green; coverage floors from TEST_PLAN.md. Until every module is written, CI requires the test files listed in `tests/tsconfig.done.json` (`pnpm test:done`) and runs the rest for information |
 
 ## 10. Implementation Order
 

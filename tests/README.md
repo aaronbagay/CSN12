@@ -13,7 +13,7 @@ The unit and integration tests for every case in [TEST_PLAN.md](../docs/TEST_PLA
 | `pnpm vitest run tests/unit/scoring.test.ts` | One file |
 | `pnpm vitest run -t "TC-SB-04"` | Only tests whose name contains `TC-SB-04` |
 | `pnpm test:tz` | Recurrence and time tests under all four time zones (TEST_PLAN ENV-TZ) |
-| `pnpm test:done` | What CI requires: types, tests and coverage for the finished modules, listed in `tests/tsconfig.done.json`. Add a file there when its module is done |
+| `pnpm test:done` | What CI requires: types, tests and coverage for the finished modules, listed in `tests/tsconfig.done.json` (see [When a module is finished](#when-a-module-is-finished)) |
 | `pnpm lint` | ESLint, including the rule that `src/domain` stays pure |
 | `pnpm typecheck:tests` | Type-checks tests against `src/` |
 
@@ -26,6 +26,30 @@ Follow the sprint order in [IMPLEMENTATION_PLAN.md](../docs/IMPLEMENTATION_PLAN.
 3. **S3 recurrence:** `recurrence.test.ts` → `expand.test.ts` → `blockRulesRecurring.test.ts`
 4. **S4 calendar engine:** `layout`, `reminders`, `undo`, `ics`, `mergeRules`, then `integration/editScopes.test.ts`
 5. **S5 services:** the rest of `integration/`, finishing with `fullCycle.test.ts` (the M3 milestone)
+
+## When a module is finished
+
+CI only requires the test files listed in `tests/tsconfig.done.json`. The other tests still run there, but they can't fail the build. So when every test in a file passes, add the file to the list:
+
+1. Open `tests/tsconfig.done.json` and add the test file to `"files"`. The path starts from `tests/`, for example:
+
+   ```json
+   "files": [
+     "unit/blockRules.test.ts",
+     "integration/schema.test.ts"
+   ]
+   ```
+
+   It must stay plain JSON: no comments, and no comma after the last entry.
+2. Run `pnpm test:done` and `pnpm lint`. Both must pass. `test:done` also type-checks the file and every helper it imports, so a file can pass its tests and still fail here.
+3. Commit the list together with the module.
+
+Only add a file when all of its tests pass. If one test needs a later sprint, move that test to its own file, as `blockRulesRecurring.test.ts` does. Don't take a file off the list to get a green build; fix the module or the test.
+
+Two other settings change along the way:
+
+- **Coverage:** `vitest.config.ts` only measures `src/domain`. Add the repositories in S2 and the services in S5, each with its 80% floor.
+- **Time zones:** in S3, make the "Recurrence and expansion tests" step in `.github/workflows/ci.yml` required by removing its `continue-on-error`.
 
 ## What each test file tells you
 
