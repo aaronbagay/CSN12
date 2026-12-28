@@ -9,6 +9,16 @@
     "unit/lagProgress.test.ts",
     "unit/weekRules.test.ts",
     "unit/planGeneration.test.ts",
-    "unit/blockRules.test.ts"
+    "unit/blockRules.test.ts",
+    "integration/sprint2/01-migrate.test.ts",
+    "integration/sprint2/02-schema.test.ts",
+    "integration/sprint2/03-seed.test.ts",
+    "integration/sprint2/04-baseRepository.test.ts",
+    "integration/sprint2/05-simpleRepositories.test.ts",
+    "integration/sprint2/06-coreRepositories.test.ts",
+    "integration/sprint2/07-triggers.test.ts",
+    "integration/sprint2/08-search.test.ts",
+    "integration/sprint2/09-metrics.test.ts",
+    "integration/sprint2/10-tauriDb.test.ts"
   ]
 }
