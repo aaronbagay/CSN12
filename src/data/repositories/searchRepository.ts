@@ -6,7 +6,6 @@
  */
 
 import type { RepoContext } from './baseRepository';
-import { todo } from '../todo';
 
 export interface SearchHit {
   kind: 'event' | 'task';
@@ -31,7 +30,7 @@ export interface SearchHit {
  *  3. Join them with a space.
  */
 export function toFtsQuery(text: string): string {
-  return todo('toFtsQuery', text);
+ return text.trim().split(/\s+/).filter((word) => word !== '').map((word) => `"${word.replace(/"/g, '""')}"*`).join(' ');
 }
 
 export class SearchRepository {
@@ -45,7 +44,12 @@ export class SearchRepository {
    *     `AS refId` renames the column, so the rows already have the shape of SearchHit.
    */
   async search(text: string): Promise<SearchHit[]> {
-    return todo('SearchRepository.search', text, this.ctx);
+    const query = toFtsQuery(text);
+    if (query === '') return [];
+    return await this.ctx.db.select<SearchHit>(
+      'SELECT kind, ref_id AS refId, title FROM search_index WHERE search_index MATCH $1 ORDER BY rank',
+      [query],
+    );
   }
 
   /**
@@ -57,6 +61,16 @@ export class SearchRepository {
    *   the same for tasks (notes as the description, '' as the location)
    */
   async rebuild(): Promise<void> {
-    return todo('SearchRepository.rebuild');
+    await this.ctx.db.transaction(async (tx) => {
+      await tx.execute(`DELETE FROM search_index`);
+      await tx.execute(
+        `INSERT INTO search_index (title, description, location, kind, ref_id)
+         SELECT title, description, location, 'event', id FROM events WHERE deleted_at IS NULL`,
+      );
+      await tx.execute(
+        `INSERT INTO search_index (title, description, location, kind, ref_id)
+         SELECT title, notes AS description, '' AS location, 'task', id FROM tasks WHERE deleted_at IS NULL`,
+      );
+    });
   }
 }

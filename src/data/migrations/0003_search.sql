@@ -21,7 +21,46 @@ CREATE VIRTUAL TABLE search_index USING fts5(title, description, location, kind 
 --     2. add it again, only if the event isn't deleted. An IF inside a trigger is written as
 --          INSERT INTO search_index (...) SELECT NEW.title, ... WHERE NEW.deleted_at IS NULL;
 --   events_search_delete (AFTER DELETE): delete the index row
--- TODO: events_search_insert, events_search_update, events_search_delete
+
+CREATE TRIGGER events_search_insert AFTER INSERT ON events
+  WHEN NEW.deleted_at IS NULL
+  BEGIN
+    INSERT INTO search_index(title, description, location, kind, ref_id)
+    VALUES (NEW.title, NEW.description, NEW.location, 'event', NEW.id);
+  END;
+
+CREATE TRIGGER events_search_update AFTER UPDATE ON events
+  BEGIN
+    DELETE FROM search_index WHERE kind = 'event' AND ref_id = OLD.id;
+    INSERT INTO search_index(title, description, location, kind, ref_id)
+    SELECT NEW.title, NEW.description, NEW.location, 'event', NEW.id
+    WHERE NEW.deleted_at IS NULL;
+  END;
+
+CREATE TRIGGER events_search_delete AFTER DELETE ON events
+  BEGIN
+    DELETE FROM search_index WHERE kind = 'event' AND ref_id = OLD.id;
+  END;
 
 -- Tasks: the same three. A task's notes go in the description column. It has no location, so use ''.
--- TODO: tasks_search_insert, tasks_search_update, tasks_search_delete
+
+
+CREATE TRIGGER tasks_search_insert AFTER INSERT ON tasks
+  WHEN NEW.deleted_at IS NULL
+  BEGIN
+    INSERT INTO search_index(title, description, location, kind, ref_id)
+    VALUES (NEW.title, NEW.notes, '', 'task', NEW.id);
+  END;
+
+CREATE TRIGGER tasks_search_update AFTER UPDATE ON tasks
+  BEGIN
+    DELETE FROM search_index WHERE kind = 'task' AND ref_id = OLD.id;
+    INSERT INTO search_index(title, description, location, kind, ref_id)
+    SELECT NEW.title, NEW.notes, '', 'task', NEW.id
+    WHERE NEW.deleted_at IS NULL;
+  END;
+
+CREATE TRIGGER tasks_search_delete AFTER DELETE ON tasks
+  BEGIN
+    DELETE FROM search_index WHERE kind = 'task' AND ref_id = OLD.id;
+  END;
