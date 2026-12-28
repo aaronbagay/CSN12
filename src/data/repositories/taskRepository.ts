@@ -7,7 +7,7 @@
 
 import type { LocalDate } from '../../domain/time/localDateTime';
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+
 
 export interface Task extends StdFields {
   listCalendarId: string | null;
@@ -46,14 +46,14 @@ export class TaskRepository extends BaseRepository<Task> {
    * The tactic tasks of a week (tactic_id IS NOT NULL). The default order (id) is the order they were created in.
    */
   async listByWeek(weekId: string): Promise<Task[]> {
-    return todo('TaskRepository.listByWeek', weekId);
+    return await this.selectLive('week_id = $1 AND tactic_id IS NOT NULL', [weekId]);
   }
 
   /**
    * The subtasks of a task: rows whose parent_id is this id.
    */
   async listSubtasks(parentId: string): Promise<Task[]> {
-    return todo('TaskRepository.listSubtasks', parentId);
+    return await this.selectLive('parent_id = $1', [parentId]);
   }
 
   /**
@@ -69,6 +69,11 @@ export class TaskRepository extends BaseRepository<Task> {
    * unless includeAdhoc is true: (added_after_lock = 0 OR $2 = 1)  with  includeAdhoc ? 1 : 0  as $2.
    */
   async countForScore(weekId: string, includeAdhoc: boolean): Promise<{ planned: number; completed: number }> {
-    return todo('TaskRepository.countForScore', weekId, includeAdhoc);
+    return await this.ctx.db.select<{ planned: number; completed: number }>(
+      `SELECT COUNT(*) AS planned, COUNT(CASE WHEN status = 'done' THEN 1 END) AS completed
+       FROM tasks
+       WHERE week_id = $1 AND tactic_id IS NOT NULL AND deleted_at IS NULL AND (added_after_lock = 0 OR $2 = 1)`,
+      [weekId, includeAdhoc ? 1 : 0],
+    ).then(rows => rows[0]);
   }
 }

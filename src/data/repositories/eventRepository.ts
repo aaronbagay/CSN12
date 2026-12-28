@@ -12,7 +12,7 @@
 import type { BlockTypeKey } from '../../domain/calendar/types';
 import type { LocalDateTime } from '../../domain/time/localDateTime';
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+
 
 export interface EventRecord extends StdFields {
   calendarId: string;
@@ -55,7 +55,7 @@ export class EventRepository extends BaseRepository<EventRecord> {
    * that ends at exactly 09:00 doesn't touch a range that starts at 09:00.
    */
   async listSingleInRange(from: LocalDateTime, to: LocalDateTime): Promise<EventRecord[]> {
-    return todo('EventRepository.listSingleInRange', from, to);
+    return await this.selectLive(`rrule IS NULL AND start_local < $2 AND end_local > $1`, [from, to], 'start_local');
   }
 
   /**
@@ -64,7 +64,7 @@ export class EventRepository extends BaseRepository<EventRecord> {
    *   (series_until IS NULL OR series_until >= $1)        NULL means it never ends
    */
   async listSeriesInRange(from: LocalDateTime, to: LocalDateTime): Promise<EventRecord[]> {
-    return todo('EventRepository.listSeriesInRange', from, to);
+    return await this.selectLive(`rrule IS NOT NULL AND start_local < $2 AND (series_until IS NULL OR series_until >= $1)`, [from, to], 'start_local');
   }
 }
 
@@ -103,13 +103,13 @@ export class EventOverrideRepository extends BaseRepository<EventOverrideRecord>
    *  3. selectLive(`event_id IN (${placeholders})`, eventIds, ...)
    */
   async listByEvents(eventIds: string[]): Promise<EventOverrideRecord[]> {
-    return todo('EventOverrideRepository.listByEvents', eventIds);
+    return await this.selectLive(`event_id IN (${eventIds.map((_, i) => '$' + (i + 1)).join(', ')})`, eventIds, 'original_start');
   }
 
   /**
    * The override for one occurrence of a series, or null. Match event_id and original_start.
    */
   async getForInstance(eventId: string, originalStart: LocalDateTime): Promise<EventOverrideRecord | null> {
-    return todo('EventOverrideRepository.getForInstance', eventId, originalStart);
+    return await this.selectLive('event_id = $1 AND original_start = $2', [eventId, originalStart], 'original_start').then(rows => rows[0] || null);
   }
 }
