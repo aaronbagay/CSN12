@@ -17,7 +17,7 @@
 import type Database from '@tauri-apps/plugin-sql';
 import type { Db } from './db';
 // You will also need:  import { AppError } from '../domain/errors';
-import { todo } from './todo';
+import { AppError } from '../domain/errors';
 
 const MAX_ATTEMPTS = 3;
 
@@ -40,7 +40,15 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(
  * `pause` is a parameter only so that tests don't really have to wait.
  */
 export async function withBusyRetry<T>(action: () => Promise<T>, pause = wait): Promise<T> {
-  return todo('withBusyRetry', action, pause, MAX_ATTEMPTS);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await action();
+    } catch (error) {
+      if (!String(error).includes('database is locked')) throw error;
+      if (attempt === MAX_ATTEMPTS) throw new AppError('DB_BUSY');
+      await pause(attempt * 100);
+    }
+  }
 }
 
 /** `implements Db` makes TypeScript check that this class has everything the Db interface asks for. */
@@ -49,12 +57,15 @@ export class TauriDb implements Db {
 
   /** Call this.database.execute(sql, params) through withBusyRetry. Return only { rowsAffected }. */
   async execute(sql: string, params: unknown[] = []): Promise<{ rowsAffected: number }> {
-    return todo('TauriDb.execute', sql, params, this.database);
+    return await withBusyRetry(async () => {
+      const { rowsAffected } = await this.database.execute(sql, params);
+      return { rowsAffected };
+    });
   }
 
   /** The same for select. The plugin wants the type of the whole result: this.database.select<T[]>(...) */
   async select<T>(sql: string, params: unknown[] = []): Promise<T[]> {
-    return todo('TauriDb.select', sql, params);
+    return await withBusyRetry(() => this.database.select<T[]>(sql, params));
   }
 
   /** Finished on purpose: see the note at the top of this file. */

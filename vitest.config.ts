@@ -9,9 +9,12 @@ export default defineConfig({
     // to cover, so unwritten modules don't count.
     coverage: {
       provider: 'v8',
-      include: ['src/domain/**/*.ts'],
+      include: ['src/domain/**/*.ts', 'src/data/migrate.ts', 'src/data/repositories/**/*.ts', 'src/data/tauriDb.ts'],
       reporter: ['text'],
-      thresholds: { lines: 90 },
+      thresholds: {
+          'src/domain/**/*.ts': { lines: 90 },
+          'src/data/repositories/**/*.ts': { lines: 80 },
+      },
     },
     projects: [
       {

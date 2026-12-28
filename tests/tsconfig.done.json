@@ -17,6 +17,8 @@
     "integration/sprint2/05-simpleRepositories.test.ts",
     "integration/sprint2/06-coreRepositories.test.ts",
     "integration/sprint2/07-triggers.test.ts",
-    "integration/sprint2/08-search.test.ts"
+    "integration/sprint2/08-search.test.ts",
+    "integration/sprint2/09-metrics.test.ts",
+    "integration/sprint2/10-tauriDb.test.ts"
   ]
 }

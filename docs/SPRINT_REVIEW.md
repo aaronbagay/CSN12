@@ -37,6 +37,12 @@
 
 | Started on | Completed at | Hours spent | Test floor coverage % | Test file Listed Properly as Done | Exit Criteria |
 | --- | --- | --- | --- | --- | --- |
-| December 27, 2026 | To Update | 4 Hours (first day) | To Update | To Update  | To Update |
+| December 27, 2026 | December 28, 2026 | 10 hours | 98.98% | Yes  | Yes, see check list |
 
 #### Goal: Establish a durable on-device storage behind Db interface
+| Exit criterion	| Result |
+| --- | --- |
+| Migrations apply on an empty database |	✅ The Sprint 2 tests run all four on new databases |
+| Integrity_check ok after the kill test (TC-DP-10) |	✅ Passes |
+| Repositories ≥ 80% coverage	|  ✅ 98.98% of lines |
+| Domain ≥ 90% coverage	 | ✅ Passes the 90% minimum |

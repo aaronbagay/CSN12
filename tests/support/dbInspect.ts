@@ -21,6 +21,8 @@ export const EXPORTED_TABLES = [
   'reminders',
   'block_types',
   'review_records',
+  'metrics',
+  'metric_entries'
 ] as const;
 
 export interface TableDigest {

@@ -10,7 +10,7 @@
 
 import type { LocalDate } from '../../domain/time/localDateTime';
 import { BaseRepository, type ColumnMap, type StdFields } from './baseRepository';
-import { todo } from '../todo';
+
 
 export type MetricType = 'scale' | 'number' | 'boolean';
 
@@ -43,7 +43,7 @@ export class MetricRepository extends BaseRepository<Metric> {
    * Metrics ordered by position. Leave out archived ones (archived_at IS NULL) unless includeArchived is true.
    */
   async list(includeArchived = false): Promise<Metric[]> {
-    return todo('MetricRepository.list', includeArchived);
+    return await this.selectLive(includeArchived ? '1 = 1' : 'archived_at IS NULL', [], 'position');
   }
 }
 
@@ -52,7 +52,7 @@ export class MetricRepository extends BaseRepository<Metric> {
  * 'm1:2027-01-20'. So your PC and phone use the same id for the same day, and merging sees one entry.
  */
 export function metricEntryId(metricId: string, date: LocalDate): string {
-  return todo('metricEntryId', metricId, date);
+  return `${metricId}:${date}`;
 }
 
 export interface MetricEntry extends StdFields {
@@ -76,7 +76,7 @@ export class MetricEntryRepository extends BaseRepository<MetricEntry> {
    * SQL has BETWEEN $2 AND $3, which includes both ends.
    */
   async listInRange(metricId: string, from: LocalDate, to: LocalDate): Promise<MetricEntry[]> {
-    return todo('MetricEntryRepository.listInRange', metricId, from, to);
+    return await this.selectLive('metric_id = $1 AND entry_date BETWEEN $2 AND $3', [metricId, from, to], 'entry_date');
   }
 
   /**
@@ -94,7 +94,25 @@ export class MetricEntryRepository extends BaseRepository<MetricEntry> {
    *  5. Return this.requireById(id).
    */
   async save(metricId: string, date: LocalDate, value: number, note?: string): Promise<MetricEntry> {
-    return todo('MetricEntryRepository.save', metricId, date, value, note);
+    const id = metricEntryId(metricId, date);
+    const existing = await this.getByIdIncludingDeleted(id);
+    if (!existing) {
+      return await this.insert({
+        id,
+        metricId,
+        entryDate: date,
+        value,
+        note: note === '' ? null : note ?? null,
+      });
+    } else {
+      const values: Record<string, unknown> = {
+        value,
+        deleted_at: null,
+      };
+      if (note !== undefined) values.note = note === '' ? null : note;
+      await this.write('update', id, values);
+      return await this.requireById(id);
+    }
   }
 
   /**
@@ -104,7 +122,13 @@ export class MetricEntryRepository extends BaseRepository<MetricEntry> {
    *  2. One this.write('update', ...) that sets value and note to null and deleted_at to the clock's now.
    */
   async clear(metricId: string, date: LocalDate): Promise<void> {
-    return todo('MetricEntryRepository.clear', metricId, date);
+    const existing = await this.getById(metricEntryId(metricId, date));
+    if (!existing) return;
+    await this.write('update', existing.id, {
+      value: null,
+      note: null,
+      deleted_at: this.ctx.clock.now().toISOString(),
+    });
   }
 
   /**
@@ -113,6 +137,9 @@ export class MetricEntryRepository extends BaseRepository<MetricEntry> {
    * against the older "cleared" version on your other device.
    */
   override async purgeTombstones(cutoff: string): Promise<number> {
-    return todo('MetricEntryRepository.purgeTombstones', cutoff);
+    if (cutoff !== ''){
+      return 0;
+    };
+    return await super.purgeTombstones(cutoff);
   }
 }
